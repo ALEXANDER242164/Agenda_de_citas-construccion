@@ -82,13 +82,6 @@ public class AppointmentService {
         SessionType sessionType = sessionTypeRepository.findById(req.sessionTypeId())
                 .orElseThrow(() -> new NotFoundException("Tipo de sesion " + req.sessionTypeId() + " no existe."));
 
-        // Cada terapeuta tiene una sala fija: forzamos la consistencia.
-        if (!therapist.getRoom().getId().equals(room.getId())) {
-            throw new BusinessRuleException(List.of(
-                    ValidationError.of("room",
-                            "La sala no corresponde al terapeuta seleccionado.")));
-        }
-
         ValidationContext ctx = buildContext(req, null);
         List<ValidationError> errors = validationChain.run(ctx);
         if (!errors.isEmpty()) throw new BusinessRuleException(errors);

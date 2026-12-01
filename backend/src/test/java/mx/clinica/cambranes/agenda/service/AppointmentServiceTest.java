@@ -133,6 +133,17 @@ class AppointmentServiceTest {
         assertThatThrownBy(() -> service.create(request(), recepcionista))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessage("Paciente 1 no existe.");
+    }
+
+    @Test
+    void create_terapeutaInexistente_lanzaNotFoundExceptionYNoGuarda() {
+        when(patientRepository.findById(1L)).thenReturn(Optional.of(patient(1L)));
+        when(therapistRepository.findById(2L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.create(request(), recepcionista))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Terapeuta 2 no existe.");
+
         verify(appointmentRepository, never()).save(any());
     }
 
