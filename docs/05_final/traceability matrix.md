@@ -1,81 +1,116 @@
-# Matriz de Trazabilidad — Diseño vs Implementación
+# Matriz de trazabilidad
 
-**Fecha de consolidación:** 2026-05-08  
-**Célula responsable:** Célula 1 — Integradora  
-**Alcance revisado:** rama `develop`, implementación frontend React + TypeScript + Vite con persistencia en `localStorage`.
+**Version:** 1 (borrador) · **Fecha:** 1 dic 2026
+**Responsable:** Juan (P-05, issue #4)
+**Requisitos:** ERS v1.0 entregado el 19/11/2026. Son 28: 14 RF y 14 RNF.
+**Codigo revisado:** `main` (`dc4e81b`) + PR #10 (`47269d1`). Pendiente contrastar con el commit candidato de P-01.
+**Casos de prueba:** plan de caja negra de Rolando, `docs/07_functional_testing/black_box_plan.md` (PR #11). Pruebas unitarias en `backend/src/test/java/mx/clinica/cambranes/agenda/`.
+
+Esta matriz reemplaza la version del 8 de mayo, que evaluaba el prototipo frontend con `localStorage`.
+
+---
 
 ## 1. Criterio de lectura
 
-- **Cumple:** existe evidencia suficiente en diseño, implementación y validación para sostener conformidad.
-- **Cumple parcial:** existe implementación o evidencia parcial, pero hay desviaciones, restricciones de arquitectura o falta una parte relevante de la validación.
-- **No cumple:** el requisito exige capacidades que no existen en esta rama o la implementación contradice directamente el diseño.
+**Estado**
+
+- **Cumplido:** el codigo implementa todas las reglas del requisito en el ERS.
+- **Cumplido parcial:** el codigo implementa el requisito, pero falta una regla o una parte de la verificacion.
+- **No cumplido:** el requisito no esta implementado o el codigo lo contradice.
+- **No verificado:** no hay CP en el plan y no se pudo comprobar con el codigo.
+
+El estado se decidio revisando el codigo y las pruebas unitarias. **Los CP de caja negra todavia no se ejecutan** (todos estan en "Pendiente" en el plan de Rolando). Cuando se ejecuten, el estado se confirma o se corrige.
+
+**Casos de prueba**
+
+- **Caja negra:** IDs del plan de Rolando (`CP-...` y `CPS-01`). Son los mismos que aparecen en el plan.
+- **Unitarias:** pruebas JUnit del backend, como `Clase#metodo`. No forman parte del plan de caja negra; se agregan porque tambien verifican el requisito.
+
+**Rutas**
+
+- Clases del backend: relativas a `backend/src/main/java/mx/clinica/cambranes/agenda/`.
+- Componentes del frontend: relativos a `frontend/src/components/`. En el frontend la columna Clase(s) lista los componentes de React.
+
+**Hallazgos:** se nombran `DV-xx` (desviacion). No confundir con `D-01` a `D-03` del plan de caja negra, que son terapeutas.
 
 ---
 
-## 2. Trazabilidad de requisitos funcionales
+## 2. Requisitos funcionales
 
-| ID | Requisito | Fuente / diseño | Evidencia en implementación | Evidencia de validación | Hallazgos consolidados | Estado final |
-|---|---|---|---|---|---|---|
-| RF-01 | Crear cita | `docs/02_requirements/rf01_requirement_description.md`, `docs/03_modeling/rf01_flow_diagram.png`, `docs/04_design/rf01_database_design.md` | `frontend/src/components/modals/NewAppointmentModal.tsx`, `frontend/src/services/appointments.ts`, `frontend/src/services/validation.ts` | `CP-RF01-01` a `CP-RF01-06`, `CPS-01`, `evidencia_pruebas_aceptacion.md` | D-01: no aplica el límite de 3 citas pendientes. D-05: la UI no expone cuota ni comprobante. | **Cumple parcial** |
-| RF-02 | Mostrar resumen antes de confirmar | `docs/02_requirements/rf02_requirement_description.md`, `docs/03_modeling/rf02_flow_diagram.png` | `frontend/src/components/modals/NewAppointmentModal.tsx` (paso 4 del wizard) | `CP-RF02-01`, `evidencia_pruebas_aceptacion.md` | Sin desviaciones registradas. | **Cumple** |
-| RF-03 | Validar disponibilidad de recursos | `docs/02_requirements/rf03_requirement_description.md`, `docs/03_modeling/rf03_flow_diagram.png` | `frontend/src/services/validation.ts`, `frontend/src/components/modals/NewAppointmentModal.tsx`, `frontend/src/components/modals/RescheduleModal.tsx` | `CP-RF01-03`, `CP-RF01-04`, `CP-RF01-05`, `CPS-02` | La validación de choques por terapeuta, sala y paciente sí opera. | **Cumple** |
-| RF-04 | Generación automática de folio de paciente | `docs/02_requirements/rf04_requirement_description.md`, `docs/03_modeling/rf04_flow_diagram.jpg` | `frontend/src/services/patients.ts`, `frontend/src/types/index.ts`, `frontend/src/components/modals/NewAppointmentModal.tsx` | `CP-RF04-01`, `CPS-01` | Sin desviaciones registradas. | **Cumple** |
-| RF-05 | Guardar datos del paciente e historial | `docs/02_requirements/rf05_requirement_description.md`, `docs/03_modeling/rf05_flow_diagram.jpg`, `docs/04_design/rf05.database_desing.md`, `docs/05_final/diseño_base_de_datos.md` | `frontend/src/services/patients.ts`, `frontend/src/components/patients/PatientsView.tsx`, `frontend/src/types/index.ts`, `frontend/src/services/appointments.ts` | `CP-RF05-01`, `CPS-01`, `evidencia_pruebas_aceptacion.md` | D-04: el modelo implementado guarda solo campos básicos; falta el conjunto extendido documentado. | **Cumple parcial** |
-| RF-06 | Consultar detalle de una cita | `docs/02_requirements/rf06_requirement_description.md`, `docs/03_modeling/rf06_flow_diagram.png` | `frontend/src/components/modals/AppointmentDetailModal.tsx`, `frontend/src/components/calendar/CalendarView.tsx` | `CP-RF06-01`, `CPS-04` | Sin desviaciones registradas. | **Cumple** |
-| RF-07 | Identificación visual de citas atrasadas | `docs/02_requirements/rf07_requirement_description.md`, `docs/03_modeling/rf07_flow_diagram.png`, `docs/05_final/implementation_context.md` | `frontend/src/components/dashboard/DashboardView.tsx`, `frontend/src/components/modals/AppointmentDetailModal.tsx`, `frontend/src/components/ui/Badge.tsx`, `frontend/src/utils/helpers.ts` | `CP-RF07-01`, `CPS-04` | Se implementa como condición visual derivada, no como estado persistido. | **Cumple** |
-| RF-08 | Reprogramar una cita | `docs/02_requirements/rf08_requirement_description.md`, `docs/03_modeling/rf08_flow_diagram.png`, `docs/04_design/rf08_database_design.md` | `frontend/src/components/modals/RescheduleModal.tsx`, `frontend/src/services/appointments.ts`, `frontend/src/services/validation.ts` | `CP-RF08-01`, `CP-RF08-02`, `CPS-01` | Sin desviaciones registradas. | **Cumple** |
-| RF-09 | Cancelar cita con anticipación y actualizar agenda | `docs/02_requirements/rf09_requirement_description.md`, `docs/03_modeling/rf09_flow_diagram.jpg` | `frontend/src/components/modals/CancelModal.tsx`, `frontend/src/components/modals/AppointmentDetailModal.tsx`, `frontend/src/services/appointments.ts` | `CP-RF09-01` a `CP-RF09-03`, `CPS-01` | D-03: el servicio permite cancelar aunque la hora programada ya haya pasado. | **Cumple parcial** |
+| Requisito | Clase(s) | Metodo(s) o archivo | Casos de prueba | Estado | Justificacion |
+|---|---|---|---|---|---|
+| RF-01 Registrar cita | `AppointmentController`, `AppointmentService`, `AppointmentFactory`, `CreateAppointmentRequest`, `NewAppointmentModal` | `AppointmentController#create`, `AppointmentService#create`, `AppointmentFactory#newScheduled`, `modals/NewAppointmentModal.tsx` | **Caja negra:** CP-RF01-01, CP-RF01-04, CP-RF01-06, CP-RF01-08, CPS-01 · **Unitarias:** `AppointmentServiceTest#create_conDatosValidos_guardaCitaProgramadaYPublicaEvento`, `AppointmentFactoryTest#newScheduled_comentariosNulos_seGuardanComoCadenaVacia`, `CreateAppointmentRequestValidationTest` (3) | Cumplido parcial | El backend recibe cuota y referencia de pago, pero la pantalla de nueva cita no tiene esos campos para sesion terapeutica (DV-05). |
+| RF-02 Resumen antes de confirmar | `NewAppointmentModal` | `modals/NewAppointmentModal.tsx` (paso de resumen) | **Caja negra:** CP-RF02-01 | Cumplido | |
+| RF-03 Validar disponibilidad | `AppointmentValidationChain`, `OverlapValidator`, `WorkingHoursValidator`, `PatientLimitValidator`, `AppointmentRepository` | `AppointmentController#check`, `AppointmentService#check`, `AppointmentValidationChain#run`, `AppointmentRepository#findOverlapping` | **Caja negra:** CP-RF03-02, CP-RF03-03, CP-RF03-05, CP-RF01-01, CP-RF08-01 · **Unitarias:** `OverlapValidatorTest` (5), `WorkingHoursValidatorTest` (8), `PatientLimitValidatorTest` (3), `AppointmentValidationChainTest` (2) | Cumplido | |
+| RF-04 Folio automatico | `PatientService`, `PatientController` | `PatientService#create` (genera `PAC-NNNN`) | **Caja negra:** CP-RF01-01, CPS-01 | Cumplido | |
+| RF-05 Alta de paciente e historial | `PatientService`, `PatientController`, `AppointmentRepository`, `AuditLogListener`, `PatientsView` | `PatientService#create`, `PatientController` (`GET /api/patients/{id}/appointments`), `AppointmentRepository#findByPatientId`, `AuditLogListener#onPatientCreated`, `patients/PatientsView.tsx` | **Caja negra:** CP-RF05-03, CP-RF01-01, CPS-01 | Cumplido | |
+| RF-06 Detalle de una cita | `AppointmentController`, `AppointmentService`, `AppointmentDetailModal` | `AppointmentController#get`, `AppointmentService#get`, `modals/AppointmentDetailModal.tsx` | **Caja negra:** CP-RF06-02, CP-RF11-03, CPS-01 | Cumplido | |
+| RF-07 Citas atrasadas | `AppointmentBlock`, `DashboardView`, `AppointmentDetailModal` | `calendar/AppointmentBlock.tsx`, `dashboard/DashboardView.tsx`, `modals/AppointmentDetailModal.tsx` | **Caja negra:** CP-RF07-01 | Cumplido | |
+| RF-08 Reprogramar cita | `AppointmentService`, `AppointmentFactory`, `ScheduledState`, `RescheduleModal` | `AppointmentController#reschedule`, `AppointmentService#reschedule`, `AppointmentFactory#fromReschedule`, `ScheduledState#reschedule`, `modals/RescheduleModal.tsx` | **Caja negra:** CP-RF08-01, CP-RF08-02, CP-RF08-03 · **Unitarias:** `AppointmentServiceTest#reschedule_horarioLibre_archivaOriginalYCreaNuevaCita`, `#reschedule_horarioOcupado_lanzaBusinessRuleExceptionYNoArchivaOriginal`, `AppointmentFactoryTest#fromReschedule_heredaRecursosDeLaCitaOriginal`, `AppointmentStateTest#citaProgramada_puedeReprogramarse` | Cumplido | |
+| RF-09 Cancelar cita | `AppointmentService`, `ScheduledState`, `AuditLogListener`, `CancelModal` | `AppointmentController#cancel`, `AppointmentService#cancel`, `ScheduledState#cancel`, `modals/CancelModal.tsx` | **Caja negra:** CP-RF09-01, CP-RF09-02, CP-RF09-03, CP-RF09-04 · **Unitarias:** `AppointmentServiceTest#cancel_citaProgramada_cambiaAEstadoCanceladaYGuardaMotivo`, `#cancel_citaYaCancelada_lanzaIllegalStateTransitionYNoGuarda`, `AppointmentStateTest#citaProgramada_puedeCancelarse`, `#cancelarUnaCitaCancelada_lanzaExcepcion` | Cumplido parcial | El ERS dice que solo se cancela antes de la hora de inicio. `AppointmentService#cancel` no revisa la hora, asi que se puede cancelar una cita que ya paso (DV-03). |
+| RF-10 Finalizar cita | `AppointmentService`, `ScheduledState`, `TerminalState`, `AppointmentDetailModal` | `AppointmentController#complete`, `AppointmentService#complete`, `ScheduledState#complete`, `TerminalState#complete`, `modals/AppointmentDetailModal.tsx` | **Caja negra:** CP-RF10-01, CP-RF10-02 · **Unitarias:** `AppointmentStateTest#citaProgramada_puedeCompletarse`, `#completarUnaCitaCompletada_lanzaExcepcion` | Cumplido | |
+| RF-11 Calendario semanal | `AppointmentController`, `CalendarView`, `CalendarGrid`, `AppointmentBlock` | `AppointmentController` (`GET /api/appointments`), `calendar/CalendarView.tsx`, `calendar/CalendarGrid.tsx`, `calendar/AppointmentBlock.tsx` | **Caja negra:** CP-RF11-03 | Cumplido | |
+| RF-12 Iniciar y cerrar sesion | `AuthController`, `AuthService`, `JwtService`, `LoginPage`, `Sidebar` | `AuthController#login`, `AuthService#authenticate`, `JwtService` (expira a los 480 min), `auth/LoginPage.tsx`, `layout/Sidebar.tsx` | **Caja negra:** CP-RF12-01, CP-RF12-02 | Cumplido parcial | El login, el mensaje de credenciales invalidas y la expiracion de 8 h si estan. Falta la regla 3: el Coordinador puede hacer lo mismo que la Secretaria (DV-02). |
+| RF-13 Buscar pacientes | `PatientController`, `PatientService`, `PatientRepository`, `PatientsView` | `PatientController` (`GET /api/patients/search`), `PatientService#search`, `PatientRepository#searchByNameOrFolio`, `patients/PatientsView.tsx` | **Caja negra:** CP-RF13-01 | Cumplido | |
+| RF-14 Catalogos | `CatalogController` | `CatalogController` (`/api/therapists`, `/api/rooms`, `/api/session-types`, `/api/appointment-statuses`), `backend/src/main/resources/db/migration/V2__seed_catalog_and_demo.sql` | **Caja negra:** CP-RF01-01 | Cumplido | |
 
-**Resumen RF:** 9 requisitos funcionales evaluados → 6 cumplen, 3 cumplen parcialmente, 0 no cumplen.
-
----
-
-## 3. Trazabilidad de requisitos no funcionales
-
-| ID | Requisito | Fuente / diseño | Evidencia en implementación | Evidencia de validación | Hallazgos consolidados | Estado final |
-|---|---|---|---|---|---|---|
-| RNF-01 | Consistencia e integridad transaccional | `docs/02_requirements/rnf01_requirement_description.md` | `frontend/src/data/storage.ts`, `frontend/src/context/AppContext.tsx`, `frontend/src/services/appointments.ts`, `frontend/src/components/modals/NewAppointmentModal.tsx` | `CPS-03` | La persistencia local conserva datos entre sesiones, pero el flujo de crear paciente y luego crear cita no es transaccional; si falla el segundo paso puede quedar estado parcial. Además no existe BD compartida en esta rama. | **Cumple parcial** |
-| RNF-02 | Control de acceso básico y privacidad en UI | `docs/02_requirements/rnf02_requirement_description.md` | `frontend/src/components/auth/LoginPage.tsx`, `frontend/src/context/AppContext.tsx`, `frontend/src/components/layout/Sidebar.tsx`, `frontend/src/types/index.ts` | `CP-RNF02-01`, `CP-RNF02-02`, `CP-RNF02-03` | El login existe, pero D-02 confirma que no hay diferenciación efectiva entre secretaria y coordinador. | **Cumple parcial** |
-| RNF-03 | Documentación del sistema y soporte operativo | `docs/02_requirements/rnf03_requirement-description.md`, `docs/README.md`, `docs/05_final/implementation_context.md`, `diagrams/class_diagram/class_diagram_guide.md` | La documentación está versionada y accesible en el repositorio bajo `docs/` y `diagrams/`. | Revisión documental de Célula 1 y entregables de Célula 3 | Existe documentación general, técnica y operativa suficiente para entender el módulo actual. | **Cumple** |
-| RNF-04 | Observabilidad, logging y recuperación del sistema | `docs/02_requirements/rnf04_requirement_description.md`, `docs/05_final/diseño_base_de_datos.md` | `frontend/src/types/index.ts` (`auditLogs`), `frontend/src/services/appointments.ts`, `frontend/src/services/patients.ts` | Revisión técnica y D-T1 | Solo existe una bitácora local `auditLogs`. No hay `/health`, métricas, respaldo automático ni recuperación de base de datos en la rama `develop`. | **No cumple** |
-| RNF-05 | Datos mínimos visibles según rol | `docs/02_requirements/rnf05_requirement_description.md` | `frontend/src/components/layout/Sidebar.tsx`, `frontend/src/components/patients/PatientsView.tsx`, `frontend/src/components/modals/AppointmentDetailModal.tsx` | `CP-RNF02-03`, `desviaciones_funcionales.md` | D-02: la UI muestra la misma información y las mismas acciones a ambos roles. | **Cumple parcial** |
-| RNF-06 | Usabilidad y diseño coherente | `docs/02_requirements/rnf06_requirement_description.md` | `frontend/src/components/modals/NewAppointmentModal.tsx`, `frontend/src/components/modals/AppointmentDetailModal.tsx`, `frontend/src/styles/globals.css`, `frontend/src/components/layout/Sidebar.tsx` | Revisión visual del prototipo y resultados de RNF-07/08/09 | La UI es consistente y operable, pero no existe una guía de estilo mínima documentada en el repositorio ni una revisión formal de escritorio como pide el RNF. | **Cumple parcial** |
-| RNF-07 | Flujo simplificado y onboarding operativo | `docs/02_requirements/rnf07_requirement_description.md` | `frontend/src/components/modals/NewAppointmentModal.tsx`, `frontend/src/App.tsx` | `CP-RNF07-01`, `evidencia_pruebas_aceptacion.md` | El wizard conserva estado y permite avanzar/retroceder sin perder datos. La prueba con usuario novato externo sigue pendiente. | **Cumple** |
-| RNF-08 | Claridad y organización de formularios | `docs/02_requirements/rnf08_requeriment_description.md` | `frontend/src/components/modals/NewAppointmentModal.tsx`, `frontend/src/services/validation.ts`, `frontend/src/components/auth/LoginPage.tsx` | `CP-RNF08-01` | Los formularios están agrupados por pasos y los mensajes de error son específicos por recurso bloqueado. | **Cumple** |
-| RNF-09 | Mensajes y retroalimentación al usuario | `docs/02_requirements/rnf09_requirement_description.md` | `frontend/src/hooks/useToast.ts`, `frontend/src/components/ui/Toast.tsx`, `frontend/src/App.tsx`, `frontend/src/components/dashboard/DashboardView.tsx` | `CP-RNF09-01` | Existen toasts de éxito, error e información y alertas visibles en el dashboard. | **Cumple** |
-| RNF-10 | Adaptación a escritorio y zoom | `docs/02_requirements/rnf10_requirement_description.md`, `frontend/src/styles/globals.css` | Layout fluido general del frontend y estilos globales compartidos. | `CP-RNF10-01` no ejecutado, `desviaciones_funcionales.md` → D-Pendiente-01 | Hay indicios de diseño responsive de escritorio, pero no existe validación en 1366×768, 1440×900 y 1920×1080 con zoom 100/125/150. | **Cumple parcial** |
-
-**Resumen RNF:** 10 requisitos no funcionales evaluados → 4 cumplen, 5 cumplen parcialmente, 1 no cumple.
+**Resumen RF:** 14 requisitos → 11 cumplidos, 3 cumplidos parcial.
 
 ---
 
-## 4. Hallazgos transversales consolidados
+## 3. Requisitos no funcionales
 
-| ID | Severidad | Diferencia diseño vs implementación | Requisitos afectados |
+| Requisito | Clase(s) | Metodo(s) o archivo | Casos de prueba | Estado | Justificacion |
+|---|---|---|---|---|---|
+| RNF-01 Integridad transaccional | `AppointmentService`, `PatientService` | `@Transactional` en `AppointmentService#create`, `#reschedule`, `#cancel`, `#complete` y `PatientService#create` | **Caja negra:** CP-RNF01-01, CP-RF08-02 · **Unitarias:** `AppointmentServiceTest#create_horarioConConflictos_lanzaBusinessRuleExceptionYNoGuarda`, `#create_pacienteInexistente_lanzaNotFoundExceptionYNoGuarda`, `#reschedule_horarioOcupado_lanzaBusinessRuleExceptionYNoArchivaOriginal`, `#cancel_citaYaCancelada_lanzaIllegalStateTransitionYNoGuarda` | Cumplido | |
+| RNF-02 Control de acceso | `JwtAuthFilter`, `JwtService`, `CurrentUserArgumentResolver`, `AuthService`, `Sidebar` | `api/security/JwtAuthFilter.java`, `api/security/CurrentUserArgumentResolver.java`, `AuthService#authenticate` (BCrypt), `layout/Sidebar.tsx` | **Caja negra:** CP-RNF02-04, CP-RNF02-05, CP-RF12-01, CP-RF12-02 | Cumplido parcial | Las contrasenas se guardan con BCrypt. Pero los `GET` responden sin token, las escrituras sin token devuelven 404 en lugar de 401 (DV-06) y no hay restriccion por rol ni 403 para el Coordinador (DV-02). |
+| RNF-03 Documentacion | `OpenApiConfig` | `config/OpenApiConfig.java`, `README.md`, `docs/COMO_CORRER.md`, `docs/` | **Caja negra:** pendiente de CP en el plan (revision tecnica) | Cumplido parcial | Hay Swagger, guia para correr y documentacion por modulo. Los endpoints no tienen descripcion en Swagger (no hay `@Operation`), y el Javadoc HTML lo genera P-04 (#7). |
+| RNF-04 Logs, salud y respaldos | `GlobalExceptionHandler`, `AuditLogListener` | `api/error/GlobalExceptionHandler.java` (`log.error` en errores 500) | **Caja negra:** pendiente de CP en el plan (revision tecnica) | Cumplido parcial | Los errores 500 se registran en el log. No existe el endpoint `/health` ni un procedimiento de respaldo y restauracion (DV-07). |
+| RNF-05 Privacidad de datos | `DtoMapper`, `AppointmentDto`, `PatientDto`, `AppointmentBlock`, `AppointmentDetailModal` | `api/mapper/DtoMapper.java`, `calendar/AppointmentBlock.tsx`, `modals/AppointmentDetailModal.tsx` | **Caja negra:** CP-RNF05-01 | Cumplido | |
+| RNF-06 Diseno coherente | `Modal`, `Toast`, `Badge`, `Header`, `Sidebar` | `frontend/src/styles/globals.css`, `ui/Modal.tsx`, `ui/Toast.tsx`, `ui/Badge.tsx`, `layout/Header.tsx`, `layout/Sidebar.tsx` | **Caja negra:** pendiente de CP en el plan (revision tecnica) | Cumplido parcial | Las pantallas comparten estilos, pero no hay una guia de estilo escrita ni se aplico la lista de verificacion a las 8 pantallas. |
+| RNF-07 Flujo simplificado | `NewAppointmentModal`, `RescheduleModal` | `modals/NewAppointmentModal.tsx`, `modals/RescheduleModal.tsx` | **Caja negra:** CP-RF02-01, CPS-01 | Cumplido parcial | El wizard de nueva cita tiene 5 pasos y el ERS pide maximo 4 (CP-RF02-01 anota el numero real). Falta la prueba con 3 usuarios sin experiencia (DV-Pendiente-02). |
+| RNF-08 Claridad de formularios | `CreateAppointmentRequest`, `NewAppointmentModal`, `CancelModal` | `api/dto/CreateAppointmentRequest.java`, `modals/NewAppointmentModal.tsx`, `modals/CancelModal.tsx` | **Caja negra:** CP-RF05-03 · **Unitarias:** `CreateAppointmentRequestValidationTest#solicitudCompletaYValida_noTieneErrores`, `#cuotaCero_valorMinimo_esValida`, `#cuotaNegativa_esRechazada` | Cumplido | |
+| RNF-09 Mensajes al usuario | `GlobalExceptionHandler`, `Toast` | `api/error/GlobalExceptionHandler.java`, `ui/Toast.tsx` | **Caja negra:** CP-RF01-04, CP-RF05-03, CP-RF09-02 y los demas CP de error | Cumplido | |
+| RNF-10 Resoluciones y zoom | `CalendarView`, `PatientsView`, `NewAppointmentModal` | `frontend/src/styles/globals.css`, `calendar/CalendarView.tsx`, `patients/PatientsView.tsx`, `modals/NewAppointmentModal.tsx` | **Caja negra:** pendiente de CP en el plan | No verificado | No se ha probado en 1366x768, 1440x900 y 1920x1080 con zoom de 100, 125 y 150 % (DV-Pendiente-01). |
+| RNF-11 Tiempo de respuesta | `AppointmentController`, `PatientController`, `CatalogController` | Todos los endpoints de esos controladores | **Caja negra:** pendiente de CP en el plan | No verificado | No se hizo la prueba de carga con 5 usuarios y 12 000 citas. |
+| RNF-12 Capacidad y carga inicial | `AppointmentRepository`, `CalendarView` | `AppointmentRepository#findOverlapping`, `calendar/CalendarView.tsx`, `docker/docker-compose.yml` | **Caja negra:** pendiente de CP en el plan | No verificado | No se hizo la prueba con 60 000 citas ni la medicion de carga inicial. |
+| RNF-13 Navegadores y despliegue | `App` (frontend) | `frontend/src/App.tsx`, `frontend/nginx.conf`, `docker/docker-compose.yml` | **Caja negra:** pendiente de CP en el plan | Cumplido parcial | El sistema levanta con `docker compose up --build` (comprobado en el PR #10). Falta probar en Chrome, Edge y Firefox. |
+| RNF-14 Bitacora | `AuditLogListener`, `AppointmentEvent`, `PatientEvent`, `AuditLog` | `AuditLogListener#onAppointmentEvent`, `AuditLogListener#onPatientCreated` | **Caja negra:** CP-RNF14-01 | Cumplido | |
+
+**Resumen RNF:** 14 requisitos → 5 cumplidos, 6 cumplidos parcial, 3 no verificados.
+
+---
+
+## 4. Hallazgos
+
+| ID | Situacion | Que pasa | Requisitos |
 |---|---|---|---|
-| D-01 | Alto | No se aplica el máximo de 3 citas pendientes por paciente. | RF-01 |
-| D-02 | Crítico | No existe diferenciación real entre roles en la interfaz. | RNF-02, RNF-05 |
-| D-03 | Alto | Se pueden cancelar citas cuya hora ya pasó. | RF-09 |
-| D-04 | Alto | El modelo de paciente implementado es más corto que el diseñado. | RF-05 |
-| D-05 | Medio | La UI no expone comprobante de pago ni cuota para sesiones terapéuticas. | RF-01 |
-| D-T1 | Alto transversal | La solución en `develop` es frontend-only con `localStorage`; no hay backend compartido. | RF-01, RF-04, RF-05, RF-08, RF-09, RNF-01, RNF-02, RNF-04 |
-| D-Pendiente-01 | Pendiente | No se ejecutó la validación multi-resolución y multi-zoom. | RNF-10 |
-| D-Pendiente-02 | Pendiente | No se ejecutó prueba con usuario novato externo al equipo. | RNF-07 |
+| DV-01 (antes D-01) | **Resuelto** | El limite de 3 citas programadas ya se aplica en `PatientLimitValidator` (`app.business.max-active-appointments-per-patient: 3`). Se comprobo con MySQL en el PR #10 (pasos 4a a 4f). | RF-01 |
+| DV-02 (antes D-02) | Abierto | No hay diferencia real entre roles. El Coordinador ve los mismos botones y la API le deja escribir. | RF-12, RNF-02 |
+| DV-03 (antes D-03) | Abierto | Se puede cancelar una cita cuya hora de inicio ya paso. | RF-09 |
+| DV-04 (antes D-04) | **Resuelto** | El ERS v1.0 solo pide nombre, telefono y correo del paciente, y el modelo `Patient` los tiene. | RF-05 |
+| DV-05 (antes D-05) | Abierto | La pantalla de nueva cita no captura cuota ni referencia de pago, aunque el backend si las recibe. | RF-01 |
+| DV-06 | Abierto (nuevo) | `JwtAuthFilter` no rechaza peticiones sin token. Los `GET` responden 200 y las escrituras responden 404 en lugar de 401. | RNF-02 |
+| DV-07 | Abierto (nuevo) | No existe `/health` ni procedimiento de respaldo. | RNF-04 |
+| DV-T1 (antes D-T1) | **Resuelto** | Ya existe backend Spring Boot con MySQL compartido. Las citas, pacientes y bitacora se guardan en la base y no en `localStorage`. | RF-01, RF-04, RF-05, RF-08, RF-09, RNF-01, RNF-02, RNF-04 |
+| DV-Pendiente-01 | Pendiente | No se ha probado en varias resoluciones y niveles de zoom. | RNF-10 |
+| DV-Pendiente-02 | Pendiente | No se ha hecho la prueba con usuarios sin experiencia. | RNF-07 |
 
 ---
 
-## 5. Resultado global de conformidad
+## 5. Resultado global
 
-| Universo | Cumple | Cumple parcial | No cumple | Total |
-|---|---:|---:|---:|---:|
-| RF | 6 | 3 | 0 | 9 |
-| RNF | 4 | 5 | 1 | 10 |
-| **Global** | **10** | **8** | **1** | **19** |
+| Grupo | Cumplido | Cumplido parcial | No cumplido | No verificado | Total |
+|---|---:|---:|---:|---:|---:|
+| RF | 11 | 3 | 0 | 0 | 14 |
+| RNF | 5 | 6 | 0 | 3 | 14 |
+| **Total** | **16** | **9** | **0** | **3** | **28** |
 
-### Conclusión
+---
 
-La implementación de la rama `develop` **sí corresponde en gran medida al diseño funcional principal**, pero todavía no puede declararse conforme al 100% por tres razones estructurales:
+## 6. Pendiente para cerrar esta matriz
 
-1. Existen **desviaciones funcionales de negocio** ya confirmadas por pruebas (D-01, D-03, D-04, D-05).
-2. Existe una **desviación crítica de control de acceso** (D-02) que impide cerrar RNF-02 y RNF-05.
-3. La rama evaluada es un **prototipo frontend sin backend compartido**, lo que impacta RNF-01 y RNF-04.
+- [ ] Agregar al plan de caja negra los CP de RNF-03, RNF-04, RNF-06, RNF-10, RNF-11, RNF-12 y RNF-13, y ponerlos en esta matriz.
+- [ ] Ejecutar los CP del plan de caja negra (Rolando) y confirmar o corregir cada estado.
+- [ ] Contrastar clases y metodos con el commit candidato de P-01.
+- [ ] Comprobar con `Test-Path` que existen todas las rutas citadas y que cada CP aparece en `black_box_plan.md`.
