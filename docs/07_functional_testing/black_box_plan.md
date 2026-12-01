@@ -2,13 +2,13 @@
 
 **Proyecto:** Agenda de citas · Clínica de psicología UADY
 
-**Versión del plan:** 3 (30 casos, borrador sin ejecutar)
+**Versión del plan:** 4 (39 casos, borrador sin ejecutar)
 
-**Responsable del plan:** Rolando Cabrera (Ronnie) · Issue ISS02 / P-03 (#5)
+**Responsable del plan:** Rolando Cabrera · Issue ISS02 / P-03 (#5)
 
-**Colaboran:** Diego (casos de reprogramación, RF-08) · Juan (matriz de trazabilidad)
+**Colaboran:** Diego y Juan 
 
-**Fuente de requisitos:** ERS v1.0 del 19/11/2026 (`Requerimientos.docx`): 28 requisitos, 14 RF y 14 RNF.
+**Fuente de requisitos:**  ERS v1.0 del 19/11/2026 alojado en la plataforma es.uady, correspondiente a la entrega 1 (Equipo1_ERS_PF.pdf): 28 requisitos, 14 RF y 14 RNF.
 
 **Estado:** todos los "Resultado obtenido" y "Estado" se llenan al ejecutar.
 
@@ -18,7 +18,7 @@
 
 Verificar desde el comportamiento visible del programa (interfaz web o API REST), sin revisar el código, que la versión integrada cumple los requisitos del ERS. Se prueba el sistema completo (frontend, backend y MySQL) levantado con Docker.
 
-El plan se limita a **30 casos**, elegidos porque cada uno verifica varios requisitos a la vez y son sencillos de ejecutar. Los requisitos funcionales principales (RF-01, RF-03, RF-08 y RF-09) tienen caso normal, límite y de error. Los demás requisitos funcionales tienen casos normales y de error representativos. Los requisitos que no tienen caso de caja negra se justifican en la sección 7.
+El plan consta de **39 casos**: 30 elegidos porque cada uno verifica varios requisitos a la vez y son sencillos de ejecutar, más 9 casos de requisitos no funcionales que antes no tenían prueba, de modo que los 28 requisitos tienen al menos un caso. Los requisitos funcionales principales (RF-01, RF-03, RF-08 y RF-09) tienen caso normal, límite y de error. Los demás requisitos funcionales tienen casos normales y de error representativos. Los requisitos cuyo caso no pueda ejecutarse se justifican en la sección 7.
 
 
 
@@ -66,17 +66,17 @@ docker compose -f docker/docker-compose.yml up --build
 | RF-14 Catálogos | CP-RF01-01 (terapeutas, salas y tipos en el formulario) | |
 | RNF-01 Integridad | CP-RNF01-01, CP-RF08-02 | |
 | RNF-02 Control de acceso | CP-RNF02-04, CP-RNF02-05 (y CP-RF12-01, 02) | |
-| RNF-03 Documentación | Sin caso de caja negra | Revisión técnica |
-| RNF-04 Observabilidad | Sin caso de caja negra | Revisión técnica |
+| RNF-03 Documentación | CP-RNF03-01 | Revisión |
+| RNF-04 Observabilidad | CP-RNF04-01 (error), CP-RNF04-02 | La restauración desde respaldo (≤ 30 min) no tiene caso |
 | RNF-05 Privacidad | CP-RNF05-01 | |
-| RNF-06 Diseño coherente | Sin caso de caja negra | Revisión técnica | 
+| RNF-06 Diseño coherente | CP-RNF06-01 | |
 | RNF-07 Flujo simple | CP-RF02-01, CPS-01 | |
 | RNF-08 Formularios | CP-RF05-03 | |
 | RNF-09 Mensajes | CP-RF01-04, CP-RF05-03, CP-RF09-02 (y todos los casos de error) | |
-| RNF-10 Resoluciones y zoom | Sin caso de caja negra | No verificado |
-| RNF-11 Tiempo de respuesta | Sin caso de caja negra | No verificado |
-| RNF-12 Capacidad | Sin caso de caja negra | No verificado |
-| RNF-13 Navegadores y Docker | Sin caso de caja negra | Verificación parcial |
+| RNF-10 Resoluciones y zoom | CP-RNF10-01 |  |
+| RNF-11 Tiempo de respuesta | CP-RNF11-01 |  |
+| RNF-12 Capacidad | CP-RNF12-01 |  |
+| RNF-13 Navegadores y Docker | CP-RNF13-01, CP-RNF13-02 | |
 | RNF-14 Bitácora | CP-RNF14-01 | |
 
 ---
@@ -152,18 +152,33 @@ docker compose -f docker/docker-compose.yml up --build
 |---|---|---|---|---|---|---|
 | CPS-01 | RF-01, RF-04, RF-05, RF-06, RF-08, RF-09, RNF-07 | Estado limpio. | [Normal] UI: login secretaria → cita con paciente nuevo → ver en calendario → reagendar a horario libre → cancelar la cita nueva con motivo → revisar el historial del paciente | Todos los pasos terminan sin error. El historial muestra las citas ordenadas de la más reciente a la más antigua, con una Reprogramada y una Cancelada y el mismo folio. | (por ejecutar) | Pendiente |
 
-## 7. Requisitos sin caso de caja negra y complementos
+### Requisitos no funcionales
+
+> Estos 9 casos se agregaron para que cada requisito no funcional tenga al menos un CP. Cada caso es independiente y verifica lo que hace el sistema
+
+> Ejecución: (pendiente)
+
+| ID | Requisito | Precondición | Entrada | Resultado esperado | Resultado obtenido | Estado |
+|---|---|---|---|---|---|---|
+| CP-RNF03-01 | RNF-03 | Sistema levantado (arranque de la sección «Entorno y datos de referencia»). | [Normal] Abrir http://localhost:8080/swagger-ui.html y revisar que cada endpoint (citas, pacientes, catálogos, login y los demás) aparezca con su descripción. Verificar en el repositorio que existan `docs/COMO_CORRER.md` y la carpeta `docs/` con la documentación de cada módulo. | El 100 % de los endpoints aparece en Swagger con descripción. Existe la guía de ejecución (`COMO_CORRER.md`) y documentación de cada módulo en `docs/`. | (por ejecutar) | Pendiente |
+| CP-RNF04-01 | RNF-04, RNF-09 | Sistema levantado. Token válido de la secretaria. Anotar la hora. | [Error] Detener MySQL (`docker compose -f docker/docker-compose.yml stop mysql`), llamar `GET /api/appointments` con el token y revisar `docker compose -f docker/docker-compose.yml logs backend`. Después volver a iniciar MySQL (`start mysql`). | La API responde 500 con un mensaje genérico, sin trazas ni nombres de clases. El error queda registrado en el log con fecha, nivel, componente y mensaje (100 % de los errores internos). | (por ejecutar) | Pendiente |
+| CP-RNF04-02 | RNF-04 | Sistema levantado. | [Normal y error] Consultar `GET http://localhost:8080/health` con la BD disponible; detener MySQL (`stop mysql`) y consultarlo de nuevo; volver a iniciar MySQL. | `/health` responde 200 si la BD está disponible y 503 si no lo está. | (por ejecutar) | Pendiente |
+| CP-RNF06-01 | RNF-06 | Sesión activa como secretaria. | [Normal] UI: aplicar una lista de verificación a las 8 pantallas principales (por ejemplo: acceso, inicio, calendario, nueva cita, resumen, detalle de cita, reagendar y pacientes; anotar cuáles se revisaron): botón primario y secundario, colores por estado y posición de las acciones. | El 100 % de las pantallas usa los mismos estilos de botón primario y secundario, los mismos colores por estado y la misma posición de las acciones. | (por ejecutar) | Pendiente |
+| CP-RNF10-01 | RNF-10 | Sistema levantado. Navegador de escritorio. | [Normal] UI: recorrer las vistas principales (acceso, calendario, nueva cita, detalle) en 1366×768, 1440×900 y 1920×1080, cada una con zoom de 100 %, 125 % y 150 % (9 combinaciones; si falta tiempo, como mínimo 1366×768 con los 3 zooms, anotándolo). | 0 elementos ocultos o superpuestos y sin desplazamiento horizontal en todas las combinaciones revisadas. | (por ejecutar) | Pendiente |
+| CP-RNF11-01 | RNF-11 | Base con 12 000 citas precargadas (por ejemplo con un script SQL). Herramienta de carga (JMeter, k6 o similar). | [Normal] Prueba de carga con 5 usuarios simultáneos sobre calendario semanal, detalle, búsqueda de pacientes, catálogos y operaciones de escritura (registrar, reprogramar, cancelar y finalizar). | El percentil 95 del tiempo de respuesta de cada endpoint es ≤ 2 s. | (por ejecutar) | Pendiente |
+| CP-RNF12-01 | RNF-12 | Base con 60 000 citas precargadas. Red local. | [Límite] UI: abrir el calendario semanal y la pantalla inicial midiendo los tiempos con las herramientas de desarrollador del navegador (pestaña Network). | El calendario semanal responde en ≤ 2 s y la carga inicial tarda ≤ 3 s. | (por ejecutar) | Pendiente |
+| CP-RNF13-01 | RNF-13, RF-01, RF-08, RF-09 | Sistema levantado. Chrome, Edge y Firefox instalados. | [Normal] En cada navegador ejecutar crear cita (como CP-RF01-01), reprogramar (como CP-RF08-01) y cancelar (como CP-RF09-01). | El resultado es idéntico en los 3 navegadores. | (por ejecutar) | Pendiente |
+| CP-RNF13-02 | RNF-13 | Equipo limpio con Docker y una copia limpia del repositorio (lo ejecuta Alfredo junto con P-01). | [Normal] Ejecutar `docker compose -f docker/docker-compose.yml up --build` y cronometrar hasta que la aplicación responde en http://localhost:8081. | El sistema completo se despliega con un solo comando en ≤ 15 min. | (por ejecutar) | Pendiente |
+
+## Requisitos sin caso de caja negra
 
 Propuesta de situación para la matriz (la decisión final es del equipo y de Juan):
 
 | Requisito | Situación propuesta | Motivo |
 |---|---|---|
-| RNF-03 Documentación | Verificado por revisión técnica | Existen README, `docs/COMO_CORRER.md`, Swagger y `docs/`. El Javadoc HTML lo genera César (P-04) y el arranque desde una copia limpia lo prueba Alfredo (P-01). |
-| RNF-06 Diseño coherente | Verificado por revisión técnica | Se revisan los estilos compartidos de la interfaz. |
-| RNF-10 Resoluciones y zoom | No verificado | No se contó con las tres resoluciones y los tres niveles de zoom; también quedó pendiente en el prototipo. |
-| RNF-11 Tiempo de respuesta | No verificado | No se armó la prueba de carga (5 usuarios y 12 000 citas). |
-| RNF-12 Capacidad | No verificado | No se precargaron 60 000 citas. |
-| RNF-13 Navegadores y Docker | Verificación parcial | Alfredo comprueba que levanta con un solo comando (P-01). No se probó en Chrome, Edge y Firefox. |
+| RNF/RF-XX .... | N/A | N/A |
+
+**Nota:** La tabla anterior solo se aplica si algun RF o RNF no puede ejecutarse; en ese caso se deja la situación indicada y se explica el motivo en el resultado obtenido. 
 
 ## Resumen de resultados (completar tras la ejecución final)
 
@@ -173,6 +188,6 @@ Propuesta de situación para la matriz (la decisión final es del equipo y de Ju
 | Fallido (corregido y repetido) | |
 | Fallido (justificado) | |
 | Pendiente | |
-| **Total** | 30 |
+| **Total** | 39 |
 
-**Fecha de la ejecución final:** (pendiente) · **Etiqueta:** v1.0
+**Fecha de la ejecución final:** (pendiente) · **Etiqueta:** v4.0
