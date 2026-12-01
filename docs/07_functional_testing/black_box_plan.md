@@ -8,7 +8,7 @@
 
 **Colaboran:** Diego (casos de reprogramación, RF-08) · Juan (matriz de trazabilidad)
 
-**Fuente de requisitos:** ERS v1.0 del 19/11/2026 (`Requerimientos.docx`): 28 requisitos, 14 RF y 14 RNF.
+**Fuente de requisitos:** ERS v1.0 del 19/11/2026 alojado en la plataforma es.uady, correspondiente a la entrega 1 (`Equipo1_ERS_PF.pdf`): 28 requisitos, 14 RF y 14 RNF.
 
 **Estado:** todos los "Resultado obtenido" y "Estado" se llenan al ejecutar.
 
