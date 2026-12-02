@@ -133,16 +133,8 @@ public class AppointmentService {
         Appointment original = get(id);
 
         // Validar el nuevo horario excluyendo la cita original.
-        ValidationContext ctx = ValidationContext.builder()
-                .patientId(original.getPatient().getId())
-                .therapistId(original.getTherapist().getId())
-                .roomId(original.getRoom().getId())
-                .startAt(req.startAt())
-                .endAt(req.startAt().plusMinutes(original.getDurationMinutes()))
-                .excludeAppointmentId(original.getId())
-                .build();
-        List<ValidationError> errors = validationChain.run(ctx);
-        if (!errors.isEmpty()) throw new BusinessRuleException(errors);
+        ValidationContext ctx = buildRescheduleContext(original, req.startAt(), original.getId());
+        validateOrThrow(ctx, null);
 
         // Archivar original via State pattern.
         AppointmentStatus archived = stateResolver.resolve(original).reschedule(original);
@@ -153,21 +145,8 @@ public class AppointmentService {
         Appointment saved = appointmentRepository.save(newAppt);
 
         // Cierra la ventana TOCTOU como en create().
-        appointmentRepository.flush();
-        ValidationContext postCtx = ValidationContext.builder()
-                .patientId(original.getPatient().getId())
-                .therapistId(original.getTherapist().getId())
-                .roomId(original.getRoom().getId())
-                .startAt(req.startAt())
-                .endAt(req.startAt().plusMinutes(original.getDurationMinutes()))
-                .excludeAppointmentId(saved.getId())
-                .build();
-        List<ValidationError> postErrors = validationChain.run(postCtx);
-        if (!postErrors.isEmpty()) {
-            log.warn("TOCTOU detectado al reprogramar cita original={} nueva={}: {}",
-                    original.getId(), saved.getId(), postErrors);
-            throw new BusinessRuleException(postErrors);
-        }
+        ctx = buildRescheduleContext(original, req.startAt(), saved.getId());
+        revalidateAfterWrite(ctx, "reprogramar cita original=" + original.getId() + " nueva=" + saved.getId());
 
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("newAppointmentId", saved.getId());
