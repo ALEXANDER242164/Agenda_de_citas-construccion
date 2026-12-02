@@ -1,7 +1,5 @@
 package mx.clinica.cambranes.agenda.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import mx.clinica.cambranes.agenda.api.dto.CreateAppointmentRequest;
@@ -40,7 +38,7 @@ public class AppointmentService {
     private final AppointmentValidationChain validationChain;
     private final AppointmentStateResolver stateResolver;
     private final ApplicationEventPublisher events;
-    private final ObjectMapper objectMapper;
+    private final AuditPayloadSerializer auditPayloadSerializer;
 
     @Transactional(readOnly = true)
     public List<Appointment> findByDate(LocalDate date) {
@@ -97,7 +95,7 @@ public class AppointmentService {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("patientId", patient.getId());
         payload.put("startAt", saved.getStartAt().toString());
-        events.publishEvent(new AppointmentEvent.Created(saved, by, toJson(payload)));
+        events.publishEvent(new AppointmentEvent.Created(saved, by, auditPayloadSerializer.toJson(payload)));
         log.info("Cita creada id={} paciente={} terapeuta={} inicio={} por usuario={}",
                 saved.getId(), patient.getId(), therapist.getId(), saved.getStartAt(), by.getId());
         return saved;
@@ -112,7 +110,7 @@ public class AppointmentService {
         appt.setCancelledAt(java.time.OffsetDateTime.now());
         Appointment saved = appointmentRepository.save(appt);
 
-        events.publishEvent(new AppointmentEvent.Cancelled(saved, by, toJson(Map.of("reason", reason == null ? "" : reason))));
+        events.publishEvent(new AppointmentEvent.Cancelled(saved, by, auditPayloadSerializer.toJson(Map.of("reason", reason == null ? "" : reason))));
         log.info("Cita cancelada id={} motivo='{}' por usuario={}", id, reason, by.getId());
     }
 
@@ -123,7 +121,7 @@ public class AppointmentService {
         appt.setStatus(next);
         Appointment saved = appointmentRepository.save(appt);
 
-        events.publishEvent(new AppointmentEvent.Completed(saved, by, toJson(Map.of("newStatus", "COMPLETED"))));
+        events.publishEvent(new AppointmentEvent.Completed(saved, by, auditPayloadSerializer.toJson(Map.of("newStatus", "COMPLETED"))));
         log.info("Cita completada id={} por usuario={}", id, by.getId());
     }
 
@@ -152,7 +150,7 @@ public class AppointmentService {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("newAppointmentId", saved.getId());
         payload.put("newStartAt", req.startAt().toString());
-        events.publishEvent(new AppointmentEvent.Rescheduled(original, by, toJson(payload)));
+        events.publishEvent(new AppointmentEvent.Rescheduled(original, by, auditPayloadSerializer.toJson(payload)));
         log.info("Cita reprogramada original={} nueva={} inicio={} por usuario={}",
                 original.getId(), saved.getId(), req.startAt(), by.getId());
         return saved;
@@ -168,17 +166,6 @@ public class AppointmentService {
                 .endAt(end)
                 .excludeAppointmentId(excludeId)
                 .build();
-    }
-
-    private String toJson(Map<String, ?> data) {
-        try {
-            return objectMapper.writeValueAsString(data);
-        } catch (JsonProcessingException e) {
-            // No deberia ocurrir con Map<String, Object> de tipos basicos,
-            // pero si pasa, no rompemos la transaccion por un payload de audit.
-            log.warn("No se pudo serializar payload de auditoria: {}", e.getMessage());
-            return "{}";
-        }
     }
 
     /**
