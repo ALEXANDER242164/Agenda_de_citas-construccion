@@ -205,4 +205,16 @@ public class AppointmentService {
             return "{}";
         }
     }
+
+    private void validateOrThrow(ValidationContext ctx, String postWriteOp) {
+        List<ValidationError> errors = validationChain.run(ctx);
+        if (errors.isEmpty()) return;
+        if (postWriteOp != null) log.warn("TOCTOU detectado al {}: {}", postWriteOp, errors);
+        throw new BusinessRuleException(errors);   // único throw con errores de la cadena
+    }
+
+    private void revalidateAfterWrite(ValidationContext ctx, String postWriteOp) {
+        appointmentRepository.flush();
+        validateOrThrow(ctx, postWriteOp);
+    }
 }
