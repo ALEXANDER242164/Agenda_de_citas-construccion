@@ -88,10 +88,9 @@ public class AppointmentService {
         Appointment toSave = factory.newScheduled(req, patient, therapist, room, sessionType, by);
         Appointment saved  = appointmentRepository.save(toSave);
 
-        // Re-validacion post-save para cerrar la ventana TOCTOU: si entre la
-        // validacion previa y el flush otra transaccion concurrente inserto una
-        // cita solapada, ambas pasaran el primer chequeo pero aqui detectamos
-        // el conflicto y forzamos rollback.
+        // Revalidar despues del flush y excluir la cita recien insertada evita
+        // detectarla como conflicto consigo misma. Si se detecta un conflicto,
+        // la excepcion revierte la operacion dentro de esta transaccion.
         ctx = buildContext(req, saved.getId());
         revalidateAfterWrite(ctx, "crear cita id=" + saved.getId());
 
@@ -132,7 +131,8 @@ public class AppointmentService {
     public Appointment reschedule(Long id, RescheduleRequest req, User by) {
         Appointment original = get(id);
 
-        // Validar el nuevo horario excluyendo la cita original.
+        // Excluir la cita original evita detectarla como conflicto consigo misma
+        // mientras todavia conserva el estado Programada.
         ValidationContext ctx = buildRescheduleContext(original, req.startAt(), original.getId());
         validateOrThrow(ctx, null);
 
@@ -144,7 +144,8 @@ public class AppointmentService {
         Appointment newAppt = factory.fromReschedule(original, req.startAt(), by);
         Appointment saved = appointmentRepository.save(newAppt);
 
-        // Cierra la ventana TOCTOU como en create().
+        // Revalidar la cita nueva y excluirla del chequeo. Si hay un conflicto,
+        // la excepcion tambien revierte el cambio de estado de la original.
         ctx = buildRescheduleContext(original, req.startAt(), saved.getId());
         revalidateAfterWrite(ctx, "reprogramar cita original=" + original.getId() + " nueva=" + saved.getId());
 
@@ -180,6 +181,14 @@ public class AppointmentService {
         }
     }
 
+    /**
+     * Ejecuta la cadena de validaciones y lanza una excepcion si encuentra errores.
+     *
+     * @param ctx contexto con los datos necesarios para validar la cita
+     * @param postWriteOp descripcion de la operacion posterior a una escritura,
+     *                    usada para registrar conflictos detectados; puede ser null
+     * @throws BusinessRuleException si la cadena devuelve uno o mas errores
+     */
     private void validateOrThrow(ValidationContext ctx, String postWriteOp) {
         List<ValidationError> errors = validationChain.run(ctx);
         if (errors.isEmpty()) return;
@@ -187,11 +196,28 @@ public class AppointmentService {
         throw new BusinessRuleException(errors);   // único throw con errores de la cadena
     }
 
+    /**
+     * Sincroniza los cambios pendientes con la base de datos y vuelve a validar
+     * el contexto para detectar conflictos visibles despues de la escritura.
+     *
+     * @param ctx contexto con los datos necesarios para validar la cita
+     * @param postWriteOp descripcion de la operacion, usada en el registro de conflictos
+     * @throws BusinessRuleException si la validacion posterior a la escritura falla
+     */
     private void revalidateAfterWrite(ValidationContext ctx, String postWriteOp) {
         appointmentRepository.flush();
         validateOrThrow(ctx, postWriteOp);
     }
 
+    /**
+     * Construye el contexto de validacion para el nuevo horario de una cita,
+     * conservando sus recursos y calculando el fin con su duracion actual.
+     *
+     * @param original cita que se desea reprogramar
+     * @param nuevoInicio fecha y hora de inicio propuestas
+     * @param excludeId identificador de la cita que se excluira de la validacion
+     * @return contexto con paciente, terapeuta, sala y rango horario de la nueva cita
+     */
     private ValidationContext buildRescheduleContext(Appointment original, LocalDateTime nuevoInicio, Long excludeId) {
         return ValidationContext.builder()
             .patientId(original.getPatient().getId())
