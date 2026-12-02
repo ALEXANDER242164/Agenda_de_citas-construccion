@@ -212,4 +212,15 @@ public class AppointmentService {
         appointmentRepository.flush();
         validateOrThrow(ctx, postWriteOp);
     }
+
+    private ValidationContext buildRescheduleContext(Appointment original, LocalDateTime nuevoInicio, Long excludeId) {
+        return ValidationContext.builder()
+            .patientId(original.getPatient().getId())
+            .therapistId(original.getTherapist().getId())
+            .roomId(original.getRoom().getId())
+            .startAt(nuevoInicio)
+            .endAt(nuevoInicio.plusMinutes(original.getDurationMinutes()))
+            .excludeAppointmentId(excludeId)
+            .build();
+    }
 }
