@@ -83,8 +83,7 @@ public class AppointmentService {
                 .orElseThrow(() -> new NotFoundException("Tipo de sesion " + req.sessionTypeId() + " no existe."));
 
         ValidationContext ctx = buildContext(req, null);
-        List<ValidationError> errors = validationChain.run(ctx);
-        if (!errors.isEmpty()) throw new BusinessRuleException(errors);
+        validateOrThrow(ctx, null);
 
         Appointment toSave = factory.newScheduled(req, patient, therapist, room, sessionType, by);
         Appointment saved  = appointmentRepository.save(toSave);
@@ -93,12 +92,8 @@ public class AppointmentService {
         // validacion previa y el flush otra transaccion concurrente inserto una
         // cita solapada, ambas pasaran el primer chequeo pero aqui detectamos
         // el conflicto y forzamos rollback.
-        appointmentRepository.flush();
-        List<ValidationError> postErrors = validationChain.run(buildContext(req, saved.getId()));
-        if (!postErrors.isEmpty()) {
-            log.warn("TOCTOU detectado al crear cita id={}: {}", saved.getId(), postErrors);
-            throw new BusinessRuleException(postErrors);
-        }
+        ctx = buildContext(req, saved.getId());
+        revalidateAfterWrite(ctx, "crear cita id=" + saved.getId());
 
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("patientId", patient.getId());
