@@ -101,7 +101,7 @@ class AppointmentServiceTest {
                 appointmentRepository, patientRepository, therapistRepository,
                 roomRepository, sessionTypeRepository,
                 new AppointmentFactory(statusRepository),
-                validationChain, stateResolver, events, new ObjectMapper());
+                validationChain, stateResolver, events, new AuditPayloadSerializer(new ObjectMapper()));
 
         // Por defecto save() asigna un id a las citas nuevas.
         when(appointmentRepository.save(any())).thenAnswer(inv -> {

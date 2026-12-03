@@ -1,0 +1,16 @@
+mx.clinica.cambranes.agenda
+mx.clinica.cambranes.agenda.api
+mx.clinica.cambranes.agenda.api.dto
+mx.clinica.cambranes.agenda.api.error
+mx.clinica.cambranes.agenda.api.mapper
+mx.clinica.cambranes.agenda.api.security
+mx.clinica.cambranes.agenda.config
+mx.clinica.cambranes.agenda.domain.event
+mx.clinica.cambranes.agenda.domain.factory
+mx.clinica.cambranes.agenda.domain.model
+mx.clinica.cambranes.agenda.domain.repository
+mx.clinica.cambranes.agenda.domain.state
+mx.clinica.cambranes.agenda.domain.validation
+mx.clinica.cambranes.agenda.domain.validation.rules
+mx.clinica.cambranes.agenda.service
+mx.clinica.cambranes.agenda.service.exception
