@@ -114,15 +114,22 @@ public class AppointmentService {
         // la excepcion revierte la operacion dentro de esta transaccion.
         ctx = buildContext(req, saved.getId());
         revalidateAfterWrite(ctx, "crear cita id=" + saved.getId());
-
-        Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("patientId", catalogos.patient().getId());
-        payload.put("startAt", saved.getStartAt().toString());
-        events.publishEvent(new AppointmentEvent.Created(saved, by, auditPayloadSerializer.toJson(payload)));
+        publishCreated(saved, catalogos.patient(), by);
         log.info("Cita creada id={} paciente={} terapeuta={} inicio={} por usuario={}",
                 saved.getId(), catalogos.patient().getId(), catalogos.therapist().getId(), saved.getStartAt(),
                 by.getId());
         return saved;
+    }
+
+    /**
+     * Construye el payload de auditoría y publica el evento de cita creada.
+     * Se aplicó Extract Method para separar la publicación del guardado en {@link #create}.
+     */
+    private void publishCreated(Appointment saved, Patient patient, User by) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("patientId", patient.getId());
+        payload.put("startAt", saved.getStartAt().toString());
+        events.publishEvent(new AppointmentEvent.Created(saved, by, auditPayloadSerializer.toJson(payload)));
     }
 
     @Transactional
