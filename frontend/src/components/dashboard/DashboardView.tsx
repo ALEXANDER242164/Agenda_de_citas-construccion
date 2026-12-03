@@ -12,8 +12,8 @@
  */
 
 import { useApp } from '../../context/AppContext';
-import { DEMO_TODAY, DEMO_NOW } from '../../data/seed';
-import { isOverdue, formatTime } from '../../utils/helpers';
+import { isOverdue, formatTime, todayISO } from '../../utils/helpers';
+import { useNow } from '../../hooks/useNow';
 import { StatusBadge } from '../ui/Badge';
 import type { Appointment } from '../../types';
 
@@ -37,11 +37,12 @@ function StatCard({ icon, iconClass, label, value }: { icon: string; iconClass: 
 /** Vista completa del Dashboard. */
 export function DashboardView({ onViewAppointment, onNewAppointment, onNavigateToAgenda }: DashboardViewProps) {
   const { data } = useApp();
-  const now = new Date(DEMO_NOW);
+  const now = useNow();
+  const today = todayISO();
 
   // Filtrar citas de hoy
   const todayAppts = data.appointments
-    .filter((a) => a.startAt.startsWith(DEMO_TODAY))
+    .filter((a) => a.startAt.startsWith(today))
     .sort((a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime());
 
   const overdueAppts = todayAppts.filter((a) => isOverdue(a.statusId, a.startAt, now));

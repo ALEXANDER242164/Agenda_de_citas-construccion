@@ -3,17 +3,12 @@
  * Datos iniciales del sistema. Se cargan en localStorage la primera vez que
  * la aplicación se abre, simulando el estado inicial de la base de datos.
  *
- * Corresponde a: semana del 27 de abril de 2026 (lunes).
- * Fecha simulada del sistema: 2026-04-27 — hora simulada: 10:45 AM.
+ * Las citas de ejemplo son de la semana del 27 de abril de 2026. La fecha de
+ * "hoy" ya no se fija aqui: la app usa la fecha real del equipo (ver
+ * todayISO en utils/helpers.ts y el hook useNow).
  */
 
 import type { AppData } from '../types';
-
-/** Fecha "hoy" usada en toda la app para demo. Cambiar aquí si se necesita probar otra fecha. */
-export const DEMO_TODAY = '2026-04-27';
-
-/** Hora simulada del sistema (para calcular citas "atrasadas" en el demo). */
-export const DEMO_NOW = `${DEMO_TODAY}T10:45:00`;
 
 export const SEED_DATA: AppData = {
   // ─── Usuarios del sistema ──────────────────────────────────────────────

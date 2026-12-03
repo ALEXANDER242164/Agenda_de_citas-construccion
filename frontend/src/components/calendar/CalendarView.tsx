@@ -10,12 +10,12 @@
  * Navegación semanal:
  *   - Estado `weekStart` guarda el lunes de la semana visible.
  *   - Los botones Atrás/Adelante mueven en bloques de 7 días.
- *   - "Hoy" restaura la semana que contiene DEMO_TODAY.
+ *   - "Hoy" regresa a la semana que contiene la fecha actual del equipo.
  */
 
 import { useState } from 'react';
-import { getWeekStart, getWeekDays } from '../../utils/helpers';
-import { DEMO_TODAY, DEMO_NOW } from '../../data/seed';
+import { getWeekStart, getWeekDays, todayISO } from '../../utils/helpers';
+import { useNow } from '../../hooks/useNow';
 import { CalendarGrid } from './CalendarGrid';
 import type { Appointment } from '../../types';
 
@@ -27,7 +27,8 @@ interface CalendarViewProps {
 
 /** Vista semanal del calendario con navegación de semanas. */
 export function CalendarView({ appointments, onViewAppointment, onNewAppointment }: CalendarViewProps) {
-  const [weekStart, setWeekStart] = useState(() => getWeekStart(new Date(DEMO_TODAY + 'T12:00:00')));
+  const now = useNow();
+  const [weekStart, setWeekStart] = useState(() => getWeekStart(new Date()));
 
   const days = getWeekDays(weekStart);
   const weekEnd = days[4];
@@ -42,7 +43,7 @@ export function CalendarView({ appointments, onViewAppointment, onNewAppointment
     setWeekStart((ws) => { const d = new Date(ws); d.setDate(d.getDate() + 7); return d; });
   }
   function goToToday() {
-    setWeekStart(getWeekStart(new Date(DEMO_TODAY + 'T12:00:00')));
+    setWeekStart(getWeekStart(new Date()));
   }
 
   return (
@@ -69,8 +70,8 @@ export function CalendarView({ appointments, onViewAppointment, onNewAppointment
           <CalendarGrid
             days={days}
             appointments={appointments}
-            today={DEMO_TODAY}
-            now={new Date(DEMO_NOW)}
+            today={todayISO()}
+            now={now}
             onViewAppointment={onViewAppointment}
             onClickSlot={(date, time) => onNewAppointment(date, time)}
           />

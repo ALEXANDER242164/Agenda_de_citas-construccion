@@ -1,4 +1,4 @@
-import { DEMO_NOW, SEED_DATA } from '../data/seed';
+import { SEED_DATA } from '../data/seed';
 import type {
   AppData,
   Appointment,
@@ -11,7 +11,10 @@ import type {
   Therapist,
   User,
 } from '../types';
-import { addMinutes, formatTime, WORK_END_MIN, WORK_START_MIN } from '../utils/helpers';
+import { addMinutes, formatTime, toLocalISO, WORK_END_MIN, WORK_START_MIN } from '../utils/helpers';
+
+/** Fecha y hora actuales en formato local, para fechas de registro y reglas de horario. */
+const nowISO = (): string => toLocalISO(new Date());
 
 const DATA_KEY = 'agenda-demo-data';
 const USER_KEY = 'currentUser';
@@ -203,7 +206,7 @@ function validationErrors(
 function buildAudit(data: AppData, input: Omit<AuditLog, 'id' | 'performedAt' | 'performedBy'>): void {
   data.auditLogs.push({
     id: data.nextAuditId,
-    performedAt: DEMO_NOW,
+    performedAt: nowISO(),
     performedBy: currentUserId(),
     ...input,
   });
@@ -256,7 +259,7 @@ function scheduledAppointment(payload: CreateAppointmentPayload, appointmentId: 
     durationMinutes: payload.durationMinutes,
     statusId: 1,
     createdBy: currentUserId(),
-    createdAt: DEMO_NOW,
+    createdAt: nowISO(),
     cancelledReason: null,
     cancelledAt: null,
     paymentProofPath: payload.paymentProofPath ?? null,
@@ -298,7 +301,7 @@ export const localApi = {
       phone: input.phone.trim(),
       email: input.email?.trim() ?? '',
       birthDate: '',
-      createdAt: DEMO_NOW,
+      createdAt: nowISO(),
     };
     data.patients.push(patient);
     data.nextPatientId += 1;
@@ -371,13 +374,13 @@ export const localApi = {
     if (appointment.statusId !== 1) {
       throw createError('Solo se pueden cancelar citas programadas.', 409);
     }
-    if (new Date(appointment.startAt) <= new Date(DEMO_NOW)) {
+    if (new Date(appointment.startAt) <= new Date()) {
       throw createError('No se puede cancelar una cita que ya inicio o que ya paso.', 409);
     }
     appointment.statusId = 2;
     appointment.cancelledReason = reason;
-    appointment.cancelledAt = DEMO_NOW;
-    appointment.updatedAt = DEMO_NOW;
+    appointment.cancelledAt = nowISO();
+    appointment.updatedAt = nowISO();
     buildAudit(data, {
       entityType: 'appointment',
       entityId: appointment.id,
@@ -393,11 +396,11 @@ export const localApi = {
     if (appointment.statusId !== 1) {
       throw createError('Solo se pueden finalizar citas programadas.', 409);
     }
-    if (new Date(appointment.startAt) > new Date(DEMO_NOW)) {
+    if (new Date(appointment.startAt) > new Date()) {
       throw createError('Solo se pueden finalizar citas que ya iniciaron.', 409);
     }
     appointment.statusId = 4;
-    appointment.updatedAt = DEMO_NOW;
+    appointment.updatedAt = nowISO();
     buildAudit(data, {
       entityType: 'appointment',
       entityId: appointment.id,
@@ -436,7 +439,7 @@ export const localApi = {
       endAt: nextEndAt,
       statusId: 1,
       createdBy: currentUserId(),
-      createdAt: DEMO_NOW,
+      createdAt: nowISO(),
       updatedAt: undefined,
       cancelledReason: null,
       cancelledAt: null,
@@ -444,7 +447,7 @@ export const localApi = {
     };
 
     original.statusId = 3;
-    original.updatedAt = DEMO_NOW;
+    original.updatedAt = nowISO();
     data.appointments.push(appointment);
     data.nextAppointmentId += 1;
 

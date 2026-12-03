@@ -190,6 +190,14 @@ export function isOverdue(statusId: number, startAt: string, now: Date = new Dat
 }
 
 /**
+ * Devuelve la fecha de hoy del equipo en formato "YYYY-MM-DD" (hora local).
+ * Se calcula cada vez que se llama, asi que siempre es el dia real.
+ */
+export function todayISO(): string {
+  return toLocalISO(new Date()).slice(0, 10);
+}
+
+/**
  * Genera los labels de hora para la columna lateral del calendario.
  * Cubre de WORK_START_MIN a WORK_END_MIN en incrementos de 30 min.
  *

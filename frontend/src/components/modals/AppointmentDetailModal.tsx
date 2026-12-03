@@ -25,7 +25,7 @@ import { StatusBadge } from '../ui/Badge';
 import { RescheduleModal } from './RescheduleModal';
 import { CancelModal } from './CancelModal';
 import { formatDate, formatTime, isOverdue } from '../../utils/helpers';
-import { DEMO_NOW } from '../../data/seed';
+import { useNow } from '../../hooks/useNow';
 
 interface AppointmentDetailModalProps {
   appointmentId: number;
@@ -54,7 +54,7 @@ function DetailRow({ label, value }: { label: string; value: React.ReactNode }) 
  */
 export function AppointmentDetailModal({ appointmentId, onClose, onSuccess }: AppointmentDetailModalProps) {
   const { data, completeAppointment } = useApp();
-  const now = new Date(DEMO_NOW);
+  const now = useNow();
 
   const [showReschedule, setShowReschedule] = useState(false);
   const [showCancel, setShowCancel] = useState(false);
