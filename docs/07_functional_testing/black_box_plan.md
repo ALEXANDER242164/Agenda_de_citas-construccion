@@ -2,11 +2,11 @@
 
 **Proyecto:** Agenda de citas · Clínica de psicología UADY
 
-**Versión del plan:** 4 (39 casos, borrador sin ejecutar)
+**Versión del plan:** 4 (39 casos)
 
 **Responsable del plan:** Rolando Cabrera · Issue ISS02 / P-03 (#5)
 
-**Colaboran:** Diego y Juan 
+**Colaboran:** Diego y Juan
 
 **Fuente de requisitos:** ERS v1.0 del 19/11/2026 alojado en la plataforma es.uady, correspondiente a la entrega 1 (Equipo1_ERS_PF.pdf): 28 requisitos, 14 RF y 14 RNF.
 
@@ -182,14 +182,19 @@ function pasada { sql "INSERT INTO appointments (patient_id,therapist_id,room_id
 | CP-RNF13-01 | RNF-13, RF-01, RF-08, RF-09 | Sistema levantado. Chrome, Edge y Firefox instalados. | [Normal] En cada navegador ejecutar crear cita (como CP-RF01-01), reprogramar (como CP-RF08-01) y cancelar (como CP-RF09-01). | El resultado es idéntico en los 3 navegadores. | (por ejecutar) | Pendiente |
 | CP-RNF13-02 | RNF-13 | Equipo limpio con Docker y una copia limpia del repositorio (lo ejecuta Alfredo junto con P-01). | [Normal] Ejecutar `docker compose -f docker/docker-compose.yml up --build` y cronometrar hasta que la aplicación responde en http://localhost:8081. | El sistema completo se despliega con un solo comando en ≤ 15 min. | Equipos con tiempos menores a 10 | Aprobado |
 
-## Resumen de resultados (completar tras la ejecución final)
-
-| Estado | Cantidad |
-|---|---|
-| Aprobado |31 |
-| Fallido (corregido y repetido) | 1 |
-| Fallido (justificado) | 6 |
+| Estado registrado | Cantidad |
+|---|---:|
+| Aprobado | 31 |
+| Aprobado/Revision | 1 |
+| Fallido | 3 |
+| Fallido/Revision | 2 |
+| Fallido/Aprobado | 1 |
 | Pendiente | 1 |
-| **Total** | 39 |
+| **Total** | **39** |
 
-**Fecha de la ejecución final:** 03/12/2026 · **Etiqueta:** v4.0
+El caso pendiente es CP-RNF13-01 (crear, reprogramar y cancelar en Chrome, Edge y Firefox). Los estados mixtos se conservan para que el responsable confirme el resultado final antes de cerrar la matriz.
+
+**Fecha del informe:** 03/12/2026
+**Candidato de referencia:** `847abd838bb64b7a475edd801beba1a6ea157fef`
+**Commit usado en la ejecución:** pendiente de confirmación por Rolando.
+**Etiqueta prevista para la entrega:** `v1.0`

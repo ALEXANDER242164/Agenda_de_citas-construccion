@@ -3,7 +3,6 @@
  * Barra superior con el título de la vista activa, la fecha actual y el botón "Nueva Cita".
  */
 
-import { DEMO_TODAY } from '../../data/seed';
 import type { ViewName } from '../../types';
 
 interface HeaderProps {
@@ -21,7 +20,7 @@ const VIEW_META: Record<ViewName, { title: string; subtitle: string }> = {
 export function Header({ currentView, onNewAppointment }: HeaderProps) {
   const { title, subtitle } = VIEW_META[currentView];
 
-  const dateLabel = new Date(DEMO_TODAY + 'T12:00:00').toLocaleDateString('es-MX', {
+  const dateLabel = new Date().toLocaleDateString('es-MX', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
