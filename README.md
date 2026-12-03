@@ -1,174 +1,83 @@
-# Índice de documentación del proyecto
+# Agenda de citas · Clínica de Psicología UADY
 
-## Propósito
+La agenda permite registrar pacientes, consultar el calendario y agendar, cancelar, reprogramar y finalizar citas. El sistema integra un frontend React con una API Spring Boot y una base de datos MySQL.
 
-Esta carpeta concentra la documentación oficial del proyecto. Debe funcionar como la fuente única de verdad del módulo de agenda. El contenido final del equipo debe vivir aquí y no en Google Docs u otras herramientas externas.
+## Requisitos
 
-## Estructura oficial
+- Docker con Compose para levantar el sistema completo.
+- JDK 17 o superior para ejecutar el backend o sus pruebas en local.
+- Node.js 20 para desarrollar el frontend en local.
 
-### `01_problem_definition`
+## Arranque con Docker
 
-Contiene el contexto del sistema, alcance, actores, limitaciones y reglas generales del módulo.
+Desde la raíz del repositorio:
 
-Ejemplo de archivo clave:
+```powershell
+docker compose -f docker/docker-compose.yml up --build
+```
 
-- `system_context.md`
+Cuando termine el arranque, abre el frontend e inicia sesión con una cuenta demo. Flyway aplica las migraciones de la base de datos al iniciar el backend.
 
-### `02_requirements`
+## Accesos y cuentas demo
 
-Contiene los requisitos funcionales y, cuando aplique, los entregables documentales asociados a cada RF.
+| Servicio | Acceso desde el equipo |
+|---|---|
+| Frontend | [localhost:8081](http://localhost:8081) |
+| API | `http://localhost:8080/api` |
+| Swagger | [localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html) |
+| MySQL | `localhost:3307` |
 
-Convención principal:
-
-- `rf##_requirement_description.md`
-
-Ejemplos actuales:
-
-- `rf01_requirement_description.md`
-- `rf02_requirement_description.md`
-- `rf05_requirement_description.md`
-- `rf06_requirement_description.md`
-- `rf07_requirement_description.md`
-- `rf08_requirement_description.md`
-- `rf09_requirement_description.md`
-
-### `03_modeling`
-
-Contiene diagramas de flujo y artefactos de modelado vinculados a cada RF.
-
-Convención principal:
-
-- `rf##_flow_diagram.ext`
-
-### `04_design`
-
-Contiene decisiones de diseño y diseño de base de datos vinculados a requisitos o procesos del módulo.
-
-Convención principal:
-
-- `rf##_database_design.md`
-
-### `05_final`
-
-Espacio reservado para entregables finales o consolidaciones de cierre del proyecto.
-
-## Stack tecnológico
-
-### Sistema anterior de referencia
-
-El sistema de gestión de la clínica fue desarrollado previamente con:
-
-- **Backend:** Java con Spring Boot.
-- **Base de datos:** MySQL.
-- **Frontend:** no especificado.
-
-Este sistema funciona como punto de partida del dominio. Sus entidades, reglas de negocio y procesos sirven como base conceptual para el desarrollo del módulo de agenda.
-
-### Módulo actual: prototipo funcional
-
-El prototipo funcional del módulo de agenda fue construido con el siguiente stack:
-
-| Capa | Tecnología | Notas |
+| Rol | Correo | Contraseña demo |
 |---|---|---|
-| Interfaz de usuario | React 18 + TypeScript 5 | SPA, es decir, una aplicación de una sola página |
-| Bundler / build | Vite 5 | Reemplazo moderno de Create React App |
-| Estado global | React Context API + useReducer | Suficiente para el alcance actual del módulo |
-| Persistencia del prototipo | localStorage del navegador | Solo para demostración; no representa persistencia real |
-| Estilos | CSS puro en `globals.css` | Sin framework de UI externo |
-| Lenguaje | TypeScript en modo estricto | Tipado completo del dominio |
+| Secretaria | `secretaria@clinica.mx` | `secretaria123` |
+| Coordinador | `coordinador@clinica.mx` | `coordinador123` |
 
-El uso de `localStorage` permite simular la persistencia durante la demostración del prototipo, pero no debe considerarse una solución final para producción.
+`POST /api/auth/login` recibe el correo y la contraseña y devuelve un token JWT. En las peticiones autenticadas a la API, envía `Authorization: Bearer <token>`. Consulta la [referencia rápida de la API](docs/COMO_CORRER.md) para ver las rutas principales.
 
-### Stack recomendado para producción
+## Pruebas unitarias
 
-Tomando como base el sistema anterior y el prototipo actual, el stack recomendado para una versión de producción es el siguiente:
+Desde la raíz, en PowerShell:
 
-| Capa | Tecnología recomendada | Justificación |
-|---|---|---|
-| Frontend | React 18 + TypeScript | Ya fue construido en el prototipo; mantenerlo evita retrabajo |
-| Backend | Java con Spring Boot | Da continuidad al sistema anterior de la clínica |
-| Base de datos | MySQL | Ya fue usado en el sistema anterior y mantiene consistencia tecnológica |
-| Autenticación | Spring Security + JWT | Se integra de forma natural con Spring Boot |
-| ORM | Hibernate / JPA | Es una opción estándar dentro del ecosistema Spring |
-| API | REST con JSON | El frontend puede consumir datos en este formato |
-| Contenedor | Docker | Facilita el despliegue y la consistencia entre entornos |
+```powershell
+cd backend
+.\mvnw.cmd clean test
+```
 
-### Consideraciones para migrar el prototipo a producción
+Consulta el [inventario de pruebas unitarias](docs/08_unit_testing/pruebas_unitarias.md) para conocer su cobertura.
 
-La migración del prototipo funcional a una versión de producción implica principalmente:
+## Backend local con MySQL en Docker
 
-1. Reemplazar las llamadas a `localStorage` por llamadas HTTP hacia una API REST del backend.
-2. Implementar autenticación real con JWT en lugar de un login basado en comparación de texto plano.
-3. Migrar la información del prototipo hacia MySQL, siguiendo el diseño definido en `docs/04_design/`.
-4. Conectar el frontend actual con los servicios del backend.
-5. Validar que las reglas de negocio del módulo de agenda coincidan con las reglas del sistema de gestión de la clínica.
+Desde la raíz, en otra terminal de PowerShell, levanta únicamente MySQL y arranca Spring Boot en local:
 
-## Regla de uso
+```powershell
+docker compose -f docker/docker-compose.yml up -d mysql
+cd backend
+$env:DB_URL = 'jdbc:mysql://localhost:3307/agenda_cambranes?useSSL=false&serverTimezone=America/Mexico_City&allowPublicKeyRetrieval=true'
+$env:DB_USER = 'agenda'
+$env:DB_PASSWORD = 'agenda_pass'
+.\mvnw.cmd spring-boot:run
+```
 
-- No crear archivos fuera de estas carpetas si ya existe una ruta oficial.
-- No duplicar contenido del repositorio en Google Docs como versión principal.
-- Todo entregable debe estar vinculado a una issue, una rama y un PR.
+El backend local y el del Compose usan el puerto 8080. Si el del Compose está levantado, detenlo primero desde la raíz con `docker compose -f docker/docker-compose.yml stop backend`. Las variables del ejemplo corresponden al entorno local de desarrollo.
 
-## Flujo recomendado
+## Detener el entorno y preparar una base de prueba
 
-1. Crear o tomar una issue bien definida.
-2. Crear una rama desde `develop`.
-3. Trabajar el entregable en la carpeta correcta.
-4. Abrir PR hacia `develop` usando la plantilla del repositorio.
-5. Asignar un solo reviewer principal.
-6. Hacer merge y cerrar la issue.
+Desde la raíz, ejecuta `docker compose -f docker/docker-compose.yml down` para detener los servicios y conservar los datos. En un entorno de prueba desechable, `docker compose -f docker/docker-compose.yml down -v` también **borra el volumen de MySQL y sus datos**. En el siguiente arranque Flyway preparará una base nueva.
 
-## Criterio de completitud por entregable
+Para validar el sistema desde una copia limpia, levántalo con los pasos de esta guía. Abre el frontend y Swagger, e inicia sesión. En el frontend, da de alta un paciente ficticio, agenda una cita, cancélala y reprograma otra. En la pestaña **Network**, comprueba que las operaciones envían peticiones a `/api/...` y que el alta devuelve `201` con un folio. Si la consola muestra `[api] backend no disponible`, el frontend pasó a modo demo y esa ejecución no sirve como evidencia del backend.
 
-### Requisito funcional
+## Arquitectura y estructura del repositorio
 
-Debe incluir como mínimo:
+| Carpeta | Contenido |
+|---|---|
+| [frontend/](frontend/) | SPA con React, TypeScript y Vite. nginx sirve la interfaz y reenvía `/api` al backend en Docker. El modo demo usa `localStorage`. |
+| [backend/](backend/) | API REST con Spring Boot, JPA/Hibernate y autenticación JWT. Flyway gestiona el esquema de MySQL 8.4. |
+| [docker/](docker/) | Configuración de Compose para levantar el frontend, el backend y MySQL. |
+| [docs/](docs/) | Requisitos, diseño, pruebas y evidencias del proyecto. |
 
-- Descripción clara.
-- Relación con otros requisitos.
-- Lógica de negocio.
-- Diagrama de flujo cuando aplique.
-- Evidencia o referencia visual cuando aplique.
+## Documentación del proyecto
 
-### Requisito no funcional
-
-Debe incluir como mínimo:
-
-- Objetivo del atributo de calidad.
-- Forma de representación en el sistema.
-- Forma de medición o verificación.
-- Evidencia esperada.
-
-### Diseño
-
-Debe incluir como mínimo:
-
-- Entidades o elementos de diseño relevantes.
-- Consistencia con las reglas del módulo.
-- Nomenclatura correcta.
-- Relación con el RF correspondiente.
-
-## Artefactos de apoyo fuera de `docs`
-
-- `prototypes/`: prototipos visuales del módulo.
-- `scripts/`: automatizaciones de seguimiento y validación.
-- `logs/`: reportes generados del proyecto.
-- `docker/`: configuración de contenedores (`docker-compose.yml`).
-
-## Documentación complementaria en `docs/`
-
-- `COMO_CORRER.md`: instrucciones para levantar el proyecto localmente.
-- `CONTRIBUTING.md`: guía de contribución al repositorio.
-- `PATRONES_DE_DISEÑO.md`: patrones de diseño aplicados en el proyecto.
-- `08_unit_testing/pruebas_unitarias.md`: cómo ejecutar las pruebas unitarias (VS Code o `mvnw test`) y qué cubre cada una.
-
-## Gobernanza del repositorio
-
-La organización del trabajo se refuerza con:
-
-- `.github/pull_request_template.md`
-- `.github/ISSUE_TEMPLATE/`
-- `.github/CODEOWNERS`
-- `docs/CONTRIBUTING.md`
-
-Estos archivos existen para que el repositorio funcione como una herramienta real de trabajo, con trazabilidad, revisión clara y medición del avance.
+- [Índice documental e historia del sistema](docs/README.md)
+- [ADR de arquitectura](docs/05_final/adr_001_arquitectura_objetivo.md) y [patrones de diseño](docs/PATRONES_DE_DISE%C3%91O.md)
+- [Matriz de trazabilidad](docs/05_final/traceability%20matrix.md) y [plan de caja negra](docs/07_functional_testing/black_box_plan.md)
+- [Guía de contribución](CONTRIBUTING.md)

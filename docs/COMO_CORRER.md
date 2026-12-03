@@ -1,53 +1,31 @@
 # Cómo correr el proyecto
 
-## Requisitos
-- Docker Desktop (Windows / Mac) o Docker Engine + docker-compose plugin (Linux).
+Consulta el [arranque con Docker en el README principal](../README.md#arranque-con-docker) para levantar el sistema, ver los puertos y encontrar las cuentas demo.
 
-## Arranque con un solo comando
+## Referencia rápida de la API
 
-Desde la raíz del repo:
+La base de la API es `http://localhost:8080/api`. Para las operaciones autenticadas, envía el token JWT del login en `Authorization: Bearer <token>`.
 
-```bash
-docker compose up --build
-```
+### Autenticación
 
-Esto levanta tres contenedores:
+- `POST /auth/login` recibe el correo y la contraseña y devuelve el token JWT y los datos del usuario.
 
-| Servicio  | Puerto host | Descripción                       |
-| --------- | ----------- | --------------------------------- |
-| mysql     | 3307        | Base de datos MySQL 8             |
-| backend   | 8080        | API Spring Boot                   |
-| frontend  | 8081        | UI servida por nginx con proxy /api |
+### Pacientes
 
-Abre el navegador en **http://localhost:8081**.
+- `GET /patients` lista los pacientes.
+- `GET /patients/search?q=...` busca por nombre o folio.
+- `POST /patients` registra un paciente.
+- `GET /patients/{id}/appointments` consulta sus citas.
 
-## Credenciales demo
+### Citas
 
-| Rol         | Email                     | Password         |
-| ----------- | ------------------------- | ---------------- |
-| Secretaria  | secretaria@clinica.mx     | secretaria123    |
-| Coordinador | coordinador@clinica.mx    | coordinador123   |
+- `GET /appointments?date=YYYY-MM-DD` consulta el calendario. También admite el rango `from` y `to`.
+- `POST /appointments/check` valida la cita y devuelve la lista de conflictos.
+- `POST /appointments` agenda una cita.
+- `POST /appointments/{id}/cancel` cancela la cita.
+- `POST /appointments/{id}/reschedule` reprograma la cita.
+- `POST /appointments/{id}/complete` marca la cita como completada.
 
-## Endpoints principales
+### Catálogos
 
-Base: `http://localhost:8080/api`
-
-- `POST   /auth/login` — devuelve datos del usuario.
-- `GET    /patients`, `GET /patients/search?q=...`, `POST /patients`.
-- `GET    /patients/{id}/appointments`.
-- `GET    /appointments?date=YYYY-MM-DD` (o `from`/`to`).
-- `POST   /appointments/check` — valida sin crear (devuelve lista de conflictos).
-- `POST   /appointments` — crea cita.
-- `POST   /appointments/{id}/cancel` — cancela.
-- `POST   /appointments/{id}/reschedule` — reprograma.
-- `POST   /appointments/{id}/complete` — marca completada.
-- `GET    /therapists`, `/rooms`, `/session-types`, `/appointment-statuses`.
-
-Todos los endpoints (excepto `/auth/login`) requieren el header `X-User-Id`.
-
-## Detener y limpiar
-
-```bash
-docker compose down          # detener
-docker compose down -v       # detener y borrar el volumen MySQL
-```
+- `GET /therapists`, `GET /rooms`, `GET /session-types` y `GET /appointment-statuses`.
