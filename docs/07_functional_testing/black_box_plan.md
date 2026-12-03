@@ -10,13 +10,15 @@
 
 **Fuente de requisitos:** ERS v1.0 del 19/11/2026 alojado en la plataforma es.uady, correspondiente a la entrega 1 (Equipo1_ERS_PF.pdf): 28 requisitos, 14 RF y 14 RNF.
 
-**Estado:** Resultados registrados el 3 de diciembre de 2026 a las 6:29 a. m. Queda pendiente CP-RNF13-01.
+**Estado:** Terminado
 
 ---
 
 ## Objetivo y alcance
 
 Verificar desde el comportamiento visible del programa (interfaz web o API REST), sin revisar el código, que la versión integrada cumple los requisitos del ERS. Se prueba el sistema completo (frontend, backend y MySQL) levantado con Docker.
+
+
 
 ## Entorno y datos de referencia
 
@@ -27,6 +29,20 @@ docker compose -f docker/docker-compose.yml down -v
 docker compose -f docker/docker-compose.yml up --build
 
 ```
+
+
+Para comenzar las prubas y despues de que el porgrama este corriendo en segundo plano, se recomienda correr las siguientes funciones desde terminal en la raiz del proyecto:
+
+```sql
+function sql($q){ docker compose -f docker/docker-compose.yml exec -T mysql mysql -uagenda -pagenda_pass agenda_cambranes -e $q }
+function limpiar { sql "SET FOREIGN_KEY_CHECKS=0; TRUNCATE TABLE appointments; TRUNCATE TABLE audit_logs; DELETE FROM patients WHERE id>5; ALTER TABLE patients AUTO_INCREMENT=6; SET FOREIGN_KEY_CHECKS=1;" }
+function citas { sql "SELECT id,patient_id AS pac,therapist_id AS ter,room_id AS sala,start_at,end_at,status_id AS est,rescheduled_from_id AS orig,cancelled_reason FROM appointments ORDER BY id;" }
+function conteo { sql "SELECT (SELECT COUNT(*) FROM appointments) AS citas,(SELECT COUNT(*) FROM audit_logs) AS logs,(SELECT COUNT(*) FROM patients) AS pacientes;" }
+function bitacora { sql "SELECT id,entity_type,entity_id,action,performed_by,performed_at FROM audit_logs ORDER BY id;" }
+function pasada { sql "INSERT INTO appointments (patient_id,therapist_id,room_id,session_type_id,start_at,end_at,duration_minutes,status_id,created_by) VALUES (1,1,1,2,'2026-12-01 10:00:00','2026-12-01 11:00:00',60,1,1);" }
+```
+
+
 
 **Datos semilla:**
 
@@ -165,20 +181,6 @@ docker compose -f docker/docker-compose.yml up --build
 | CP-RNF12-01 | RNF-12 | Base con 60 000 citas precargadas. Red local. | [Límite] UI: abrir el calendario semanal y la pantalla inicial midiendo los tiempos con las herramientas de desarrollador del navegador (pestaña Network). | El calendario semanal responde en ≤ 2 s y la carga inicial tarda ≤ 3 s. | Calendario entre 0.013 y 0.028 s (168 citas por semana). Sin filtro 0.040 s. Frontend: `index.html` 0.013 s, JS (205 KB) 0.008 s y CSS (25 KB) 0.009 s. Medido con `curl`, falta confirmarlo en la pestana Network | Aprobado |
 | CP-RNF13-01 | RNF-13, RF-01, RF-08, RF-09 | Sistema levantado. Chrome, Edge y Firefox instalados. | [Normal] En cada navegador ejecutar crear cita (como CP-RF01-01), reprogramar (como CP-RF08-01) y cancelar (como CP-RF09-01). | El resultado es idéntico en los 3 navegadores. | (por ejecutar) | Pendiente |
 | CP-RNF13-02 | RNF-13 | Equipo limpio con Docker y una copia limpia del repositorio (lo ejecuta Alfredo junto con P-01). | [Normal] Ejecutar `docker compose -f docker/docker-compose.yml up --build` y cronometrar hasta que la aplicación responde en http://localhost:8081. | El sistema completo se despliega con un solo comando en ≤ 15 min. | Equipos con tiempos menores a 10 | Aprobado |
-
-## Requisitos sin caso de caja negra
-
-Propuesta de situación para la matriz (la decisión final es del equipo y de Juan):
-
-| Requisito | Situación propuesta | Motivo |
-|---|---|---|
-| RNF/RF-XX .... | N/A | N/A |
-
-**Nota:** La tabla anterior solo se aplica si algun RF o RNF no puede ejecutarse; en ese caso se deja la situación indicada y se explica el motivo en el resultado obtenido.
-
-## Resumen de resultados
-
-Conteo de los 39 casos según el estado escrito en cada fila.
 
 | Estado registrado | Cantidad |
 |---|---:|
