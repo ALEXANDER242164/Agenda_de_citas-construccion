@@ -1,16 +1,26 @@
-# Desglose de problemas — versión 1
+# Desglose de problemas de refactorización
 
-> **Estado:** problemas **identificados** en la primera versión del sistema. **Ninguno ha sido refactorizado todavía.**
-> Las técnicas que aparecen aquí son **propuestas**, no cambios implementados.
-> Las rutas son relativas a `backend/src/main/java/mx/clinica/cambranes/agenda/`. Las líneas corresponden al commit `f145115` (rama `main`).
+> Las secciones 1 a 3 conservan el diagnóstico de v1, cuando los cinco problemas estaban pendientes. Las técnicas y los fragmentos de código de esas secciones corresponden a la propuesta original.
+> El análisis de v1 cita `f145115` como base y usa rutas relativas a `backend/src/main/java/mx/clinica/cambranes/agenda/`.
 
 ## Control de versiones del inventario
 
 | Versión del análisis | Problemas identificados | Solucionados | Pendientes |
 |---|---|---|---|
-| v1 (este documento) | P-01 a P-05 | — | P-01 a P-05 |
+| v1 | P-01 a P-05 | — | P-01 a P-05 |
+| v2 (2 de diciembre de 2026) | P-01 a P-05 | P-02 a P-05 en `main`. P-01 en la rama `refactor/P-01-simplificar-create`. | Revisión y fusión de P-01 |
 
 Al actualizar este documento en futuras versiones, **no se borran** los problemas anteriores: se cambia su estado y se agregan nuevos con el siguiente ID (P-06, P-07, …).
+
+### Soluciones de v2
+
+| ID | Responsable | Cambio implementado | Commit de código o de integración | PR |
+|---|---|---|---|---|
+| P-01 | Alfredo | Extrajo `loadCatalogs` y `publishCreated`. El servicio reutiliza `revalidateAfterWrite` de P-02. | `bb3e113`, `072301c` | Enlace pendiente |
+| P-02 | Diego | Centralizó la validación en `validateOrThrow`, la revalidación posterior al guardado en `revalidateAfterWrite` y el contexto de reprogramación en `buildRescheduleContext`. | `f9761f0` (fusión) | [#15](https://github.com/ALEXANDER242164/Agenda_de_citas-construccion/pull/15) |
+| P-03 | Rolando | Movió la regla de sala y terapeuta a `TherapistRoomValidator` y retiró la comparación de `create`. | `e6ecfe0`, `157f55f` | [#11](https://github.com/ALEXANDER242164/Agenda_de_citas-construccion/pull/11) |
+| P-04 | César | Extrajo `AuditPayloadSerializer` para que los servicios de citas y pacientes compartan la serialización de auditoría. | `701b54b` | [#16](https://github.com/ALEXANDER242164/Agenda_de_citas-construccion/pull/16) |
+| P-05 | Juan | Sustituyó los identificadores de estado de las consultas JPQL por las constantes `SCHEDULED` y `COMPLETED` de `AppointmentStatus`. | `e767d11` | [#10](https://github.com/ALEXANDER242164/Agenda_de_citas-construccion/pull/10) |
 
 ---
 

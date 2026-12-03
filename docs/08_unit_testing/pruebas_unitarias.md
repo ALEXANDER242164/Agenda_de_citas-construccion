@@ -1,10 +1,11 @@
-# Pruebas unitarias — Entrega 2
+# Pruebas unitarias del backend
 
 Pruebas automatizadas con **JUnit 5**, **Mockito** y **AssertJ** (incluidos en
 `spring-boot-starter-test`) sobre la lógica principal del backend.
 
 - **Ubicación:** `backend/src/test/java/mx/clinica/cambranes/agenda/`
-- **Total:** 8 clases de prueba, 41 pruebas, todas pasan.
+- **Entrega 2 (v1).** Pasaron 41 pruebas en 8 clases.
+- **Rama P-01, 2 de diciembre de 2026.** Pasaron 48 pruebas en 10 clases en el commit `4b68851`.
 - **Requisitos:** JDK 17 o superior (probado con JDK 17 y JDK 25). No hace falta tener Maven instalado.
 
 ---
@@ -32,16 +33,16 @@ Desde la carpeta `backend/`:
 
 ```powershell
 # Windows (PowerShell o CMD)
-.\mvnw.cmd test
+.\mvnw.cmd clean test
 
 # macOS / Linux / Git Bash
-./mvnw test
+./mvnw clean test
 ```
 
-Resultado esperado:
+Resultado de la ejecución en `4b68851`:
 
 ```
-[INFO] Tests run: 41, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 48, Failures: 0, Errors: 0, Skipped: 0
 [INFO] BUILD SUCCESS
 ```
 
@@ -64,12 +65,11 @@ Para correr una sola clase:
 
 ## 2. Qué se prueba y tipos de caso
 
-Cada método de la lógica principal tiene un **caso normal**, un **caso límite**
-y un **caso de error** cuando aplica.
+La tabla recoge los casos normales, límite y de error de las 10 clases de la rama P-01.
 
-| Clase de prueba | Qué valida | RF | Normal | Límite | Error |
+| Clase de prueba | Qué valida | RF / RNF | Normal | Límite | Error |
 |---|---|---|---|---|---|
-| `AppointmentServiceTest` (7) | Crear, cancelar y reprogramar citas | RF-01, RF-03, RF-08, RF-09 | Crear cita válida; cancelar cita programada; reprogramar a horario libre | — | Paciente inexistente; horario con conflictos al crear y al reprogramar; cancelar una cita ya cancelada |
+| `AppointmentServiceTest` (8) | Crear, cancelar y reprogramar citas | RF-01, RF-03, RF-08, RF-09 | Crear una cita válida, cancelar una programada y reprogramar a horario libre | — | Paciente o terapeuta inexistente al crear, horario ocupado al crear o reprogramar, cancelación de una cita ya cancelada |
 | `CreateAppointmentRequestValidationTest` (3) | Reglas de entrada para agendar | RF-01 | Solicitud completa y válida | Cuota 0 | Cuota negativa |
 | `WorkingHoursValidatorTest` (8) | Horario laboral L-V 09:00–17:30 | RF-03 | Cita en día y hora hábil | Inicio 09:00 exacto; fin 17:30 exacto | Sábado, domingo, antes de las 09:00, después de las 17:30, inicio posterior al fin |
 | `OverlapValidatorTest` (5) | Solapes de terapeuta, sala y paciente | RF-03 | Sin solape | — | Solape de terapeuta, de sala, de paciente y de terapeuta + sala a la vez |
@@ -77,6 +77,8 @@ y un **caso de error** cuando aplica.
 | `AppointmentStateTest` (8) | Patrón State: transiciones de una cita | RF-08, RF-09 | Programada → cancelada / finalizada / reprogramada | Resolver cada estado conocido | Cancelar cancelada, completar completada, reprogramar reprogramada, estado desconocido |
 | `AppointmentFactoryTest` (5) | Construcción de citas (Factory) | RF-01, RF-08 | Calcula fin según duración; comentarios nulos; reprogramación hereda recursos | Duración 15 y 240 minutos | — (la entrada ya se valida en el request) |
 | `AppointmentValidationChainTest` (2) | Cadena de validadores | RF-03 | Acumula errores de todos los validadores | Cadena sin validadores | — |
+| `TherapistRoomValidatorTest` (4) | Sala asignada al terapeuta | RF-01, RF-03, RF-14 | La sala coincide | Si el terapeuta no existe, el validador devuelve una lista vacía | Sala distinta o terapeuta sin sala asignada producen el error `room` |
+| `AuditPayloadSerializerTest` (2) | Serialización del contenido de auditoría | RNF-04, RNF-14 | Un mapa válido produce el JSON esperado | — | Si falla la serialización, registra un aviso y devuelve `{}` |
 
 > Los números entre paréntesis indican cuántas pruebas tiene cada clase.
 
@@ -92,5 +94,14 @@ y un **caso de error** cuando aplica.
   pruebas son rápidas y no necesitan MySQL ni Docker.
 - **Implementaciones reales cuando se puede:** el patrón State, la Factory y la
   cadena de validación se usan con sus clases reales. Solo se simula el acceso a datos.
-- **Composición:** 26 pruebas existían antes de esta entrega (se corrigieron para que
-  compilen y se renombraron a este formato) y 15 se agregaron en esta entrega.
+
+## 4. Comparación de la suite por entrega
+
+| Etapa | Clases | Pruebas | Qué cambió y dónde consultar la evidencia |
+|---|---:|---:|---|
+| Entrega 2 (v1) | 8 | 41 | Se corrigieron y renombraron 26 pruebas existentes y se agregaron 15. |
+| P-03 | 9 | 46 | Se agregaron los cuatro casos de `TherapistRoomValidatorTest` y el caso de terapeuta inexistente al crear una cita. [PR #11](https://github.com/ALEXANDER242164/Agenda_de_citas-construccion/pull/11) |
+| P-04 | 10 | 48 | Pasaron 46 antes del cambio y 48 después de agregar los dos casos de `AuditPayloadSerializerTest`. [Resultados de ambas ejecuciones](../12_refactoring_P-04/README.md) |
+| P-01, rama de trabajo | 10 | 48 | En `4b68851` se ejecutó la suite existente. Pasaron las cuatro pruebas de `create`, incluidas las tres del criterio original y la agregada en P-03. |
+
+Diego documentó las ejecuciones anterior y posterior a P-02 y las verificaciones de reprogramación en horario libre y ocupado. P-02 conservó las pruebas existentes. [Evidencia de P-02 en el PR #15](https://github.com/ALEXANDER242164/Agenda_de_citas-construccion/pull/15)
