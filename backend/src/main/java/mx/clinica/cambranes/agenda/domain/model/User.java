@@ -30,6 +30,8 @@ public class User {
     @Column(name = "created_at", insertable = false, updatable = false)
     private OffsetDateTime createdAt;
 
-    @Column(name = "updated_at", insertable = false)
+    // MySQL llena y actualiza esta columna (DEFAULT y ON UPDATE CURRENT_TIMESTAMP).
+    // Si Hibernate la incluyera en el UPDATE mandaria null o el valor viejo.
+    @Column(name = "updated_at", insertable = false, updatable = false)
     private OffsetDateTime updatedAt;
 }
