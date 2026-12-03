@@ -30,11 +30,11 @@ import java.util.Map;
 public class AppointmentService {
 
     private final AppointmentRepository appointmentRepository;
-    private final PatientRepository     patientRepository;
-    private final TherapistRepository   therapistRepository;
-    private final RoomRepository        roomRepository;
+    private final PatientRepository patientRepository;
+    private final TherapistRepository therapistRepository;
+    private final RoomRepository roomRepository;
     private final SessionTypeRepository sessionTypeRepository;
-    private final AppointmentFactory     factory;
+    private final AppointmentFactory factory;
     private final AppointmentValidationChain validationChain;
     private final AppointmentStateResolver stateResolver;
     private final ApplicationEventPublisher events;
@@ -69,8 +69,16 @@ public class AppointmentService {
         return validationChain.run(ctx);
     }
 
-    @Transactional
-    public Appointment create(CreateAppointmentRequest req, User by) {
+    /** Agrupa el paciente y los recursos necesarios para crear una cita. */
+    private record CatalogosCita(Patient patient, Therapist therapist, Room room, SessionType sessionType) {
+    }
+
+    /**
+     * Carga el paciente, terapeuta, sala y tipo de sesión solicitados.
+     * Se aplicó Extract Method para concentrar las búsquedas y simplificar
+     * {@link #create}.
+     */
+    private CatalogosCita loadCatalogs(CreateAppointmentRequest req) {
         Patient patient = patientRepository.findById(req.patientId())
                 .orElseThrow(() -> new NotFoundException("Paciente " + req.patientId() + " no existe."));
         Therapist therapist = therapistRepository.findById(req.therapistId())
@@ -79,26 +87,49 @@ public class AppointmentService {
                 .orElseThrow(() -> new NotFoundException("Sala " + req.roomId() + " no existe."));
         SessionType sessionType = sessionTypeRepository.findById(req.sessionTypeId())
                 .orElseThrow(() -> new NotFoundException("Tipo de sesion " + req.sessionTypeId() + " no existe."));
+        return new CatalogosCita(patient, therapist, room, sessionType);
+    }
+
+    /**
+     * Valida y guarda una cita programada, la revalida y publica el evento de
+     * creación.
+     *
+     * @param req datos de la cita
+     * @param by  usuario que realiza el alta
+     * @return cita guardada
+     */
+    @Transactional
+    public Appointment create(CreateAppointmentRequest req, User by) {
+        CatalogosCita catalogos = loadCatalogs(req);
 
         ValidationContext ctx = buildContext(req, null);
         validateOrThrow(ctx, null);
 
-        Appointment toSave = factory.newScheduled(req, patient, therapist, room, sessionType, by);
-        Appointment saved  = appointmentRepository.save(toSave);
+        Appointment toSave = factory.newScheduled(req, catalogos.patient(), catalogos.therapist(), catalogos.room(),
+                catalogos.sessionType(), by);
+        Appointment saved = appointmentRepository.save(toSave);
 
         // Revalidar despues del flush y excluir la cita recien insertada evita
         // detectarla como conflicto consigo misma. Si se detecta un conflicto,
         // la excepcion revierte la operacion dentro de esta transaccion.
         ctx = buildContext(req, saved.getId());
         revalidateAfterWrite(ctx, "crear cita id=" + saved.getId());
+        publishCreated(saved, catalogos.patient(), by);
+        log.info("Cita creada id={} paciente={} terapeuta={} inicio={} por usuario={}",
+                saved.getId(), catalogos.patient().getId(), catalogos.therapist().getId(), saved.getStartAt(),
+                by.getId());
+        return saved;
+    }
 
+    /**
+     * Construye el payload de auditoría y publica el evento de cita creada.
+     * Se aplicó Extract Method para separar la publicación del guardado en {@link #create}.
+     */
+    private void publishCreated(Appointment saved, Patient patient, User by) {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("patientId", patient.getId());
         payload.put("startAt", saved.getStartAt().toString());
         events.publishEvent(new AppointmentEvent.Created(saved, by, auditPayloadSerializer.toJson(payload)));
-        log.info("Cita creada id={} paciente={} terapeuta={} inicio={} por usuario={}",
-                saved.getId(), patient.getId(), therapist.getId(), saved.getStartAt(), by.getId());
-        return saved;
     }
 
     @Transactional
@@ -110,7 +141,8 @@ public class AppointmentService {
         appt.setCancelledAt(java.time.OffsetDateTime.now());
         Appointment saved = appointmentRepository.save(appt);
 
-        events.publishEvent(new AppointmentEvent.Cancelled(saved, by, auditPayloadSerializer.toJson(Map.of("reason", reason == null ? "" : reason))));
+        events.publishEvent(new AppointmentEvent.Cancelled(saved, by,
+                auditPayloadSerializer.toJson(Map.of("reason", reason == null ? "" : reason))));
         log.info("Cita cancelada id={} motivo='{}' por usuario={}", id, reason, by.getId());
     }
 
@@ -121,7 +153,8 @@ public class AppointmentService {
         appt.setStatus(next);
         Appointment saved = appointmentRepository.save(appt);
 
-        events.publishEvent(new AppointmentEvent.Completed(saved, by, auditPayloadSerializer.toJson(Map.of("newStatus", "COMPLETED"))));
+        events.publishEvent(new AppointmentEvent.Completed(saved, by,
+                auditPayloadSerializer.toJson(Map.of("newStatus", "COMPLETED"))));
         log.info("Cita completada id={} por usuario={}", id, by.getId());
     }
 
@@ -171,24 +204,27 @@ public class AppointmentService {
     /**
      * Ejecuta la cadena de validaciones y lanza una excepcion si encuentra errores.
      *
-     * @param ctx contexto con los datos necesarios para validar la cita
+     * @param ctx         contexto con los datos necesarios para validar la cita
      * @param postWriteOp descripcion de la operacion posterior a una escritura,
      *                    usada para registrar conflictos detectados; puede ser null
      * @throws BusinessRuleException si la cadena devuelve uno o mas errores
      */
     private void validateOrThrow(ValidationContext ctx, String postWriteOp) {
         List<ValidationError> errors = validationChain.run(ctx);
-        if (errors.isEmpty()) return;
-        if (postWriteOp != null) log.warn("TOCTOU detectado al {}: {}", postWriteOp, errors);
-        throw new BusinessRuleException(errors);   // único throw con errores de la cadena
+        if (errors.isEmpty())
+            return;
+        if (postWriteOp != null)
+            log.warn("TOCTOU detectado al {}: {}", postWriteOp, errors);
+        throw new BusinessRuleException(errors); // único throw con errores de la cadena
     }
 
     /**
      * Sincroniza los cambios pendientes con la base de datos y vuelve a validar
      * el contexto para detectar conflictos visibles despues de la escritura.
      *
-     * @param ctx contexto con los datos necesarios para validar la cita
-     * @param postWriteOp descripcion de la operacion, usada en el registro de conflictos
+     * @param ctx         contexto con los datos necesarios para validar la cita
+     * @param postWriteOp descripcion de la operacion, usada en el registro de
+     *                    conflictos
      * @throws BusinessRuleException si la validacion posterior a la escritura falla
      */
     private void revalidateAfterWrite(ValidationContext ctx, String postWriteOp) {
@@ -200,19 +236,20 @@ public class AppointmentService {
      * Construye el contexto de validacion para el nuevo horario de una cita,
      * conservando sus recursos y calculando el fin con su duracion actual.
      *
-     * @param original cita que se desea reprogramar
+     * @param original    cita que se desea reprogramar
      * @param nuevoInicio fecha y hora de inicio propuestas
-     * @param excludeId identificador de la cita que se excluira de la validacion
-     * @return contexto con paciente, terapeuta, sala y rango horario de la nueva cita
+     * @param excludeId   identificador de la cita que se excluira de la validacion
+     * @return contexto con paciente, terapeuta, sala y rango horario de la nueva
+     *         cita
      */
     private ValidationContext buildRescheduleContext(Appointment original, LocalDateTime nuevoInicio, Long excludeId) {
         return ValidationContext.builder()
-            .patientId(original.getPatient().getId())
-            .therapistId(original.getTherapist().getId())
-            .roomId(original.getRoom().getId())
-            .startAt(nuevoInicio)
-            .endAt(nuevoInicio.plusMinutes(original.getDurationMinutes()))
-            .excludeAppointmentId(excludeId)
-            .build();
+                .patientId(original.getPatient().getId())
+                .therapistId(original.getTherapist().getId())
+                .roomId(original.getRoom().getId())
+                .startAt(nuevoInicio)
+                .endAt(nuevoInicio.plusMinutes(original.getDurationMinutes()))
+                .excludeAppointmentId(excludeId)
+                .build();
     }
 }

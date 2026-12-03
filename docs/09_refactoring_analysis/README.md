@@ -1,20 +1,23 @@
 # 09 · Análisis para refactorización
 
-Esta carpeta documenta el **estado actual de la primera versión del sistema**, **antes de aplicar cualquier refactorización**. Sirve como punto de partida para las mejoras de la siguiente versión del proyecto.
+Esta carpeta conserva el diagnóstico de la primera versión del backend y registra cómo se resolvieron en v2 los cinco problemas priorizados.
 
 ## Documentos
 
 | Documento | Contenido |
 |---|---|
-| [Análisis del sistema](analisis_sistema.md) | Cómo funciona hoy el backend: tecnologías, arquitectura en capas, responsabilidades de cada módulo, pruebas existentes y una identificación general de problemas. |
-| [Desglose de problemas](desglose_problemas.md) | Inventario de los cinco problemas priorizados (P-01 a P-05), con su evidencia en el código, el Code Smell, la técnica de refactorización propuesta y su prioridad. |
+| [Análisis del sistema](analisis_sistema.md) | Arquitectura, módulos, pruebas y problemas observados en v1. |
+| [Desglose de problemas](desglose_problemas.md) | Inventario v1 con evidencia, técnica y prioridad. La tabla de v2 identifica la solución, el responsable, el commit y el PR de cada problema. |
+| [Plan de refactorización](plan_refactorizacion.md) | Propuesta original, dependencias y resultado de la implementación de P-01 a P-05. |
+| [Pruebas unitarias](../08_unit_testing/pruebas_unitarias.md) | Cobertura por clase y evolución de la suite de 41 a 48 pruebas. |
 
 ## Cómo leerlos
 
-1. Empieza por el [análisis del sistema](analisis_sistema.md) para entender cómo está construido.
-2. Después revisa el [desglose de problemas](desglose_problemas.md).
+1. Empieza por el análisis del sistema para conocer el punto de partida de v1.
+2. Busca el ID del problema en el desglose y consulta en el plan el motivo de la técnica elegida.
+3. Para revisar el resultado, sigue el PR de la tabla de soluciones de v2 y consulta las pruebas unitarias.
 
 ## Importante
 
-- Los documentos describen el código **tal como está** en `main` (commit `f145115`). Las técnicas que aparecen son **propuestas**: todavía no se implementan.
+- La referencia histórica de v1 es `f145115`, según el análisis original. Al 2 de diciembre de 2026, P-02 a P-05 están en `main` y P-01 está implementado en su rama, con el enlace al PR pendiente.
 - El inventario de problemas **no es definitivo**. Después de cada refactorización se hará un nuevo análisis. Los problemas anteriores se conservan con su ID y se marca su estado (identificado, solucionado o pendiente).
