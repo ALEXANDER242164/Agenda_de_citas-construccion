@@ -16,7 +16,7 @@
 import { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { formatDate, formatTime } from '../../utils/helpers';
-import { DEMO_NOW } from '../../data/seed';
+import { useNow } from '../../hooks/useNow';
 import { StatusBadge } from '../ui/Badge';
 import { Modal } from '../ui/Modal';
 import type { Patient, Appointment } from '../../types';
@@ -121,7 +121,7 @@ export function PatientsView({ onViewAppointment, onNewAppointment }: PatientsVi
   const { data } = useApp();
   const [query, setQuery] = useState('');
   const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null);
-  const now = new Date(DEMO_NOW);
+  const now = useNow();
 
   const filtered = data.patients.filter((p) => {
     const q = query.toLowerCase();
